@@ -52,7 +52,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: packaging/macos/build-app.sh "${{ matrix.rid }}" mac-output
+        run: bash packaging/macos/build-app.sh "${{ matrix.rid }}" mac-output
 
       - name: Keep the zip as a workflow artifact
         uses: actions/upload-artifact@v7
