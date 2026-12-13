@@ -29,6 +29,13 @@ jobs:
             --convert-to 'xlsx:Calc MS Excel 2007 XML' --outdir . Template.ods
           test -s Template.xlsx
 
+      - name: Create app token
+        id: appToken
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -39,4 +46,4 @@ jobs:
             Template.ods
             Template.xlsx
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.appToken.outputs.token }}

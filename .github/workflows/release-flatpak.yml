@@ -20,7 +20,7 @@ jobs:
         run: python3 scripts/appdata_release.py "$GITHUB_REF_NAME" "$(date +%F)"
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -36,14 +36,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          sudo flatpak install --system --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
+          sudo flatpak install --system --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 
       - name: Write Flatpak manifest
         run: |
           cat > ci-manifest.yml <<'EOF'
           id: io.github.professorshroom.PlutoPriceUpdater
           runtime: org.freedesktop.Platform
-          runtime-version: '25.08'
+          runtime-version: '26.08'
           sdk: org.freedesktop.Sdk
           command: PlutoPrice-Updater
           finish-args:
@@ -81,6 +81,13 @@ jobs:
       - name: Create bundle
         run: flatpak build-bundle repo PlutoPriceUpdater.flatpak io.github.professorshroom.PlutoPriceUpdater
 
+      - name: Create app token
+        id: appToken
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Upload to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -88,4 +95,4 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'b') }}
           files: PlutoPriceUpdater.flatpak
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.appToken.outputs.token }}
