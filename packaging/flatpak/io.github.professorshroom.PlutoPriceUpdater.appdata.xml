@@ -32,6 +32,13 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.4.2.1" date="2026-12-13">
+      <description>
+        <ul>
+          <li>Workflow changes, now uses ProfessorShroom[bot]</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.4.2.0" date="2026-12-12">
       <description>
         <ul>
