@@ -290,8 +290,9 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.5.0.0**
+**Version 5.5.0.1 / 5.5.0.0**
 
+- **_5.5.0.1_** The Linux Flatpak now comes from the ProfessorShroom Flatpak repository at [flatpak.professorshroom.com](https://flatpak.professorshroom.com/), which will hold all of ProfessorShroom's Linux apps. The old address has closed: if you installed the Flatpak with 5.5.0.0, run the install script once (see the README) to move over and update.
 - **_5.5.0.0_** A Settings window (**⚙ Settings**, top right) with every setting in one place: currency, price source, Cardmarket price, default game and card pictures, the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep and download retries. Some of these could only be changed in the config file before.
 - **_5.5.0.0_** Beta versions on every platform: turn on **Get beta versions** in Settings to be offered each new beta and each full release, whichever is newer. Turn it off and you go back to full releases (if you're on a beta, from the next full release). Betas you're already running keep getting betas until you turn it off.
 - **_5.5.0.0_** Favourites: press **☆ Favourite Collection** on the Collection tab to put up to 3 spreadsheets on a favourites bar under the buttons, for one-click access. Right-click one to remove it.
