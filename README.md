@@ -39,7 +39,7 @@ Your collection is a spreadsheet (`.ods` or `.xlsx`): the app makes a new one fo
 1. **Install it.**
    - **Windows:** download and run `PlutoPriceUpdater-Setup.exe` from the [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest). If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
    - **Mac:** download `PlutoPriceUpdater-macOS-arm64.zip` (Apple Silicon: M1 and later) or `PlutoPriceUpdater-macOS-x64.zip` (Intel) from the same release, open it and drag **PlutoPrice Updater** into Applications. If macOS won't open it the first time, see [Installing and updating](#installing-and-updating).
-   - **Linux:** run this in a terminal, then open PlutoPrice Updater from your app menu:
+   - **Linux:** [install it from the Flatpak repository](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) (opens in GNOME Software or Discover), or run this in a terminal, then open PlutoPrice Updater from your app menu:
      ```bash
      curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
      ```
@@ -92,13 +92,21 @@ The app isn't notarised by Apple, so the first time you open it macOS says it ca
 
 Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it downloads the update, checks its signature, replaces itself and reopens, without the warning above. Settings are kept in `~/.config/PlutoPriceUpdater`.
 
-**Linux (Flatpak).** Run the update script to install, and again whenever you want to update. It only downloads anything when a newer version is out:
+**Linux (Flatpak).** PlutoPrice Updater has its own Flatpak repository at [plutopriceupdaterflatpak.professorshroom.com](https://plutopriceupdaterflatpak.professorshroom.com/). Install it by opening [`PlutoPriceUpdater.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) in GNOME Software or Discover, or with:
+
+```bash
+flatpak install --user --from https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref
+```
+
+Or run the install script, which does the same and also moves over an older install (see below):
 
 ```bash
 curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
 ```
 
-Or download [`scripts/updatePlutoPriceUpdaterFlatpak.sh`](scripts/updatePlutoPriceUpdaterFlatpak.sh), `chmod +x` it and run it. Launch the app from your app menu or with `flatpak run io.github.professorshroom.PlutoPriceUpdater`.
+Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it updates itself through Flatpak and reopens. To try betas, install [`PlutoPriceUpdater-beta.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) instead, or run the script with `--beta` (`... | bash -s -- --beta`). The beta gets each new beta and each full release. To go back to full releases only, turn off **Get beta versions** in **⚙ Settings**. It also updates with `flatpak update` and in GNOME Software or Discover, like any other Flatpak. Every update is signed, and Flatpak checks the signature before installing it. Launch the app from your app menu or with `flatpak run io.github.professorshroom.PlutoPriceUpdater`.
+
+**Installed the Flatpak a while ago?** Copies installed from an older `.flatpak` file on the releases page, or with an older version of the script, aren't connected to the repository, so they can't update by themselves. Run the script above once and it connects your copy and updates it, keeping your settings. After that, updates work as above. The `PlutoPriceUpdater.flatpak` file on each release is still there, and copies installed from it now connect to the repository by themselves.
 
 **Linux without a desktop (servers, headless).** This installs the self-contained command-line version to `~/.local/bin` (make sure that's on your PATH). No Flatpak, GUI runtime or display is needed. Re-run it to update:
 
@@ -166,7 +174,7 @@ TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy o
 | Heavily Played (PL) | 45% |
 | Damaged (PO) | 30% |
 
-These come from Cardex's comparison of the actual condition prices of about 16,800 English Pokémon printings (medians: LP 66%, MP 46%, HP 33%, DMG 26% for cards up to 2016; 77% / 61% / 44% / 38% for 2017-2019) together with the usual guide and buylist ranges (LP 80-90%, MP 60-75%, HP 40-55%, DMG 20-35%). Older cards lose more value from wear, so for a mostly vintage collection you may want lower numbers. Change them with `conditionPercentages` in the config file.
+These come from Cardex's comparison of the actual condition prices of about 16,800 English Pokémon printings (medians: LP 66%, MP 46%, HP 33%, DMG 26% for cards up to 2016; 77% / 61% / 44% / 38% for 2017-2019) together with the usual guide and buylist ranges (LP 80-90%, MP 60-75%, HP 40-55%, DMG 20-35%). Older cards lose more value from wear, so for a mostly vintage collection you may want lower numbers. Change them in **⚙ Settings** (or `conditionPercentages` in the config file).
 
 </details>
 
@@ -184,7 +192,9 @@ The **Collection** tab shows a spreadsheet as a gallery: each card's picture, se
 - **New Collection** makes an empty collection spreadsheet from the built-in template, wherever you choose to save it.
 - **Pictures.** If a card's picture couldn't be downloaded, press **Add image...** in the editor to choose one yourself (JPG, PNG, WebP, BMP or GIF).
 - **+ Add card** searches every card by name, set or set code (e.g. `dark magician girl MFC`, `eevee jungle`, `LOB-E056`). Each edition is its own result: 1st Edition, Unlimited and Limited for Yu-Gi-Oh!, normal and Reverse Holo for Pokémon. Accents and symbols don't matter (`pokemon`, `eevee gx` and `δ` all work). The new card goes in a row after your last one, as not owned, with whichever of Game, Card Name, Set Name, Set Code, Rarity, Cardmarket ID, TCGplayer ID, Edition Wanted and Release Date your sheet has, and its price and picture are filled in straight away. Cards already in the spreadsheet are marked. Results in orange are worth a check: the TCGplayer card was guessed between several versions, or Cardmarket doesn't say which set code it is. The selected card's picture shows its language code (`LOB-070`, `LOB-E056`, `LOB-EN070`...).
+- **Favourites.** Press **☆ Favourite Collection** to put the open spreadsheet on the favourites bar under the buttons, for one-click access. You can have up to 3; the one that's open is highlighted. Press **★ Favourite Collection** again, or right-click it on the bar, to remove it.
 - **Dark mode.** The **☾ Dark** / **☀ Light** button at the top right switches between the gradient and dark looks.
+- **Settings.** The **⚙ Settings** button at the top right has every setting in one place: currency, price source, Cardmarket price, default game and card pictures (also on the Update Prices tab), the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep, download retries, and beta versions.
 - The **Update Prices** tab's first button updates the spreadsheet open on the Collection tab, then reloads it. **Reload** re-reads the sheet if you've edited it yourself.
 
 </details>
@@ -257,11 +267,15 @@ Settings are saved in a JSON file, created with these defaults the first time th
   "maxRetries": 3,
   "retryDelaySeconds": 2,
   "backupRetentionCount": 5,
-  "openLastFileOnStartup": true
+  "openLastFileOnStartup": true,
+  "favouriteFiles": [],
+  "betaUpdates": null
 }
 ```
 
-The currency, price source, price type, default game and dark mode you pick in the app are saved here automatically, along with your recent files.
+Everything here can be changed in the app with **⚙ Settings**, and is saved here automatically, along with your recent and favourite files. `betaUpdates` is `null` until you change it in Settings, which means betas are offered only if you're running a beta.
+
+**Beta versions.** Turn on **Get beta versions** in Settings to be offered each new beta as well as each full release, whichever is newer. Turn it off to go back to full releases only: if you're on a beta, you stay on it until the next full release. On Linux, turning it on moves the Flatpak to the repository's beta channel straight away (the app closes and reopens), so `flatpak update`, GNOME Software and Discover give you betas too. Turning it off moves it back to full releases at the next full release, when you update from the version link.
 
 **Backups.** Before changing a spreadsheet, the program copies it into a `Backups` folder next to it, named `<file>.<date-time>.bak`. The newest 5 per spreadsheet are kept (`backupRetentionCount`).
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- A Settings window (**⚙ Settings**, top right) with every setting in one place: currency, price source, Cardmarket price, default game and card pictures, the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep and download retries. Some of these could only be changed in the config file before.
+- Beta versions on every platform: turn on **Get beta versions** in Settings to be offered each new beta and each full release, whichever is newer. Turn it off and you go back to full releases (if you're on a beta, from the next full release). Betas you're already running keep getting betas until you turn it off.
+- Favourites: press **☆ Favourite Collection** on the Collection tab to put up to 3 spreadsheets on a favourites bar under the buttons, for one-click access. Right-click one to remove it.
+- One-click updates for the Linux Flatpak, like the Windows installer: when a new version is out, click the version link at the bottom of the app and it updates itself and reopens. The Flatpak now has its own signed repository at [plutopriceupdaterflatpak.professorshroom.com](https://plutopriceupdaterflatpak.professorshroom.com/), so it also updates with `flatpak update`, GNOME Software and Discover. Install it from [`PlutoPriceUpdater.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) or with the install script.
+
+### Changed
+- The Flatpak install script now installs from the repository and updates with `flatpak update`, instead of downloading the whole app again each time. Run it once to connect a copy installed from an earlier `.flatpak` file to the repository; after that the app updates itself.
+- The `PlutoPriceUpdater.flatpak` file on each release connects to the repository when installed, so copies installed from it get updates too. It also adds Flathub for the runtime if it's missing.
+- Linux betas have their own channel in the Flatpak repository. Install the beta from [`PlutoPriceUpdater-beta.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) or with the install script's `--beta` option. Whether a copy follows betas or full releases is the Get beta versions setting: turning it on moves the app to the beta channel straight away, and turning it off moves it back to full releases at the next full release.
+- The Flatpak asks for permission to run Flatpak commands on your computer (`org.freedesktop.Flatpak`), which it needs to update itself.
+- Removed `scripts/build-flatpak-local.sh`, which did the same as `scripts/build-flatpak.sh`. Local and release Flatpak builds now use the same manifest, with the 26.08 runtime.
+
 ## 5.4.2.2
 
 ### Fixed

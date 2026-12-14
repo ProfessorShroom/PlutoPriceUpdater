@@ -18,22 +18,10 @@ namespace PlutoPrice_Updater
 {
     public partial class MainWindow : Window
     {
-        private sealed record PriceTypeItem(PriceType Value, string Text)
-        {
-            public override string ToString() => Text;
-        }
-
-        private sealed record PriceSourceItem(PriceSource Value, string Text)
-        {
-            public override string ToString() => Text;
-        }
-
-        private sealed record GameItem(GameType Value, string Text)
-        {
-            public override string ToString() => Text;
-        }
-
         private AppConfig _config = AppConfig.Load();
+        private readonly List<Choice<PriceSource>> _sources = SettingsChoices.Sources();
+        private readonly List<Choice<PriceType>> _priceTypes = SettingsChoices.PriceTypes();
+        private readonly List<Choice<GameType>> _games = SettingsChoices.Games();
         private UpdateInfo? _update;
         private bool _installingUpdate;
         private bool _suppressCurrencyEvents;
@@ -56,35 +44,10 @@ namespace PlutoPrice_Updater
                 _config.DarkMode = dark;
             };
 
-            var sources = new List<PriceSourceItem>
-            {
-                new(PriceSource.TCGplayer, "TCGPlayer (Cardmarket backup)"),
-                new(PriceSource.Cardmarket, "Cardmarket only"),
-            };
-            PriceSourceCombo.ItemsSource = sources;
-            PriceSourceCombo.SelectedItem = sources.FirstOrDefault(i => i.Value == _config.PriceSource) ?? sources[0];
-
-            var items = new List<PriceTypeItem>
-            {
-                new(PriceType.trend, "Trend"),
-                new(PriceType.avg7, "7-Day Average"),
-                new(PriceType.avg30, "30-Day Average"),
-            };
-            PriceTypeCombo.ItemsSource = items;
-            PriceTypeCombo.SelectedItem = items.FirstOrDefault(i => i.Value == _config.PriceType) ?? items[2];
-
-            var games = new List<GameItem>
-            {
-                new(GameType.YuGiOh, GameType.YuGiOh.DisplayName()),
-                new(GameType.MTG, GameType.MTG.DisplayName()),
-                new(GameType.Pokemon, GameType.Pokemon.DisplayName()),
-            };
-            GameCombo.ItemsSource = games;
-            GameCombo.SelectedItem = games.FirstOrDefault(g => g.Value == _config.DefaultGame) ?? games[0];
-
-            ImagesCheck.IsChecked = _config.EmbedImages;
-
-            SetCurrencyChecked(_config.CurrencyMode);
+            PriceSourceCombo.ItemsSource = _sources;
+            PriceTypeCombo.ItemsSource = _priceTypes;
+            GameCombo.ItemsSource = _games;
+            ShowBarSettings(_config);
             CurrencyGbp.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyGbp, CurrencyMode.GBP);
             CurrencyEur.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyEur, CurrencyMode.EUR);
             CurrencyUsd.IsCheckedChanged += (_, __) => OnCurrencyToggled(CurrencyUsd, CurrencyMode.USD);
@@ -102,6 +65,7 @@ namespace PlutoPrice_Updater
             ShowUpdateRecent(Collection.RecentFiles);
 
             CloseButton.Click += (_, __) => Close();
+            SettingsButton.Click += async (_, __) => await OpenSettingsAsync();
 
             if (UpdateInstaller.CanCheck)
             {
@@ -125,11 +89,104 @@ namespace PlutoPrice_Updater
             }
         }
 
+        private void ShowBarSettings(AppConfig config)
+        {
+            PriceSourceCombo.SelectedItem = SettingsChoices.Find(_sources, config.PriceSource, 0);
+            PriceTypeCombo.SelectedItem = SettingsChoices.Find(_priceTypes, config.PriceType, 2);
+            GameCombo.SelectedItem = SettingsChoices.Find(_games, config.DefaultGame, 0);
+            ImagesCheck.IsChecked = config.EmbedImages;
+            SetCurrencyChecked(config.CurrencyMode);
+        }
+
+        private async Task OpenSettingsAsync()
+        {
+            var config = AppConfig.Load();
+            config.CurrencyMode = SelectedCurrency;
+            config.PriceSource = ((Choice<PriceSource>)PriceSourceCombo.SelectedItem!).Value;
+            config.PriceType = ((Choice<PriceType>)PriceTypeCombo.SelectedItem!).Value;
+            config.DefaultGame = ((Choice<GameType>)GameCombo.SelectedItem!).Value;
+            config.EmbedImages = ImagesCheck.IsChecked == true;
+            config.DarkMode = DarkModeToggle.IsChecked == true;
+            config.ShowPrices = Collection.ShowPrices;
+            bool betasBefore = UpdateChecker.WantsBetas(config);
+
+            if (!await new SettingsWindow(config).ShowDialog<bool>(this))
+                return;
+
+            var saved = AppConfig.Load();
+            saved.CurrencyMode = config.CurrencyMode;
+            saved.PriceSource = config.PriceSource;
+            saved.PriceType = config.PriceType;
+            saved.DefaultGame = config.DefaultGame;
+            saved.EmbedImages = config.EmbedImages;
+            saved.ConditionPercentages = config.ConditionPercentages;
+            saved.DarkMode = config.DarkMode;
+            saved.ShowPrices = config.ShowPrices;
+            saved.OpenLastFileOnStartup = config.OpenLastFileOnStartup;
+            saved.BackupRetentionCount = config.BackupRetentionCount;
+            saved.MaxRetries = config.MaxRetries;
+            saved.RetryDelaySeconds = config.RetryDelaySeconds;
+            saved.BetaUpdates = config.BetaUpdates;
+            saved.Save();
+            _config = saved;
+
+            ShowBarSettings(saved);
+            DarkModeToggle.IsChecked = saved.DarkMode;
+            Collection.ShowPrices = saved.ShowPrices;
+
+            if (UpdateChecker.WantsBetas(saved) && !betasBefore && UpdateInstaller.CanSwitchToBetaChannel && !_installingUpdate)
+            {
+                await SwitchToBetaChannelAsync();
+                return;
+            }
+
+            if (UpdateInstaller.CanCheck && UpdateChecker.WantsBetas(saved) != betasBefore && !_installingUpdate)
+            {
+                _update = null;
+                VersionLink.Content = $"Version {DisplayVersion}";
+                AppendLog(UpdateChecker.WantsBetas(saved)
+                    ? "Beta versions turned on - checking for updates..."
+                    : "Beta versions turned off - checking for updates...");
+                _ = CheckForUpdateAsync();
+            }
+        }
+
+        private async Task SwitchToBetaChannelAsync()
+        {
+            if (!StartButton.IsEnabled)
+            {
+                AppendLog("Beta versions turned on. Prices are still updating, so the app will move to the beta channel at the next update.");
+                _ = CheckForUpdateAsync();
+                return;
+            }
+
+            _installingUpdate = true;
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
+            VersionLink.Content = "Moving to the beta channel...";
+            try
+            {
+                await UpdateInstaller.SwitchToBetaChannelAsync(AppendLog);
+                Close();
+            }
+            catch (Exception ex)
+            {
+                AppendLog("Couldn't move to the beta channel: " + ex.Message);
+                AppendLog("The app will try again at the next update from the version link.");
+                _installingUpdate = false;
+                StartButton.IsEnabled = true;
+                UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;
+                ShowUpdateCurrent();
+                VersionLink.Content = $"Version {DisplayVersion}";
+                _update = null;
+                _ = CheckForUpdateAsync();
+            }
+        }
+
         private async Task CheckForUpdateAsync()
         {
             var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
             int? beta = UpdateChecker.TryParse(DisplayVersion, out _, out var b) ? b : null;
-            var update = await UpdateChecker.CheckAsync(current, beta);
+            var update = await UpdateChecker.CheckAsync(current, beta, UpdateChecker.WantsBetas(AppConfig.Load()));
 
             if (update is null) return;
 
@@ -187,7 +244,7 @@ namespace PlutoPrice_Updater
             catch (Exception ex)
             {
                 AppendLog("Couldn't install the update: " + ex.Message);
-                AppendLog($"You can download it yourself from {(OperatingSystem.IsMacOS() ? UpdateInstaller.ManualDownloadUrl(_update) : _update.DownloadUrl)}");
+                AppendLog($"You can download it yourself from {(OperatingSystem.IsWindows() ? _update.DownloadUrl : UpdateInstaller.ManualDownloadUrl(_update))}");
                 VersionLink.Content = $"v{_update.Label} available - click to try the update again";
                 _installingUpdate = false;
                 StartButton.IsEnabled = true;
@@ -293,10 +350,10 @@ namespace PlutoPrice_Updater
             try
             {
                 OutputBox.Text = string.Empty;
-                var selectedPriceType = ((PriceTypeItem)PriceTypeCombo.SelectedItem!).Value;
+                var selectedPriceType = ((Choice<PriceType>)PriceTypeCombo.SelectedItem!).Value;
                 var selectedCurrency = SelectedCurrency;
-                var selectedGame = ((GameItem)GameCombo.SelectedItem!).Value;
-                var selectedSource = ((PriceSourceItem)PriceSourceCombo.SelectedItem!).Value;
+                var selectedGame = ((Choice<GameType>)GameCombo.SelectedItem!).Value;
+                var selectedSource = ((Choice<PriceSource>)PriceSourceCombo.SelectedItem!).Value;
 
                 _config = AppConfig.Load();
                 _config.CurrencyMode = selectedCurrency;

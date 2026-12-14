@@ -50,11 +50,15 @@ namespace PlutoPrice_Updater.Core
             return (aBeta ?? int.MaxValue).CompareTo(bBeta ?? int.MaxValue);
         }
 
-        // A full release only looks at update.xml. A beta also looks at update-beta.xml and gets whichever is newer.
-        public static async Task<UpdateInfo?> CheckAsync(Version currentVersion, int? currentBeta)
+        public static bool RunningBeta => TryParse(AppVersion.Current, out _, out var beta) && beta is not null;
+
+        public static bool WantsBetas(AppConfig config) =>
+            config.BetaUpdates ?? (RunningBeta || UpdateInstaller.FlatpakBranch == "beta");
+
+        public static async Task<UpdateInfo?> CheckAsync(Version currentVersion, int? currentBeta, bool includeBetas)
         {
             var release = CheckAsync(ReleaseUrl, currentVersion, currentBeta);
-            if (currentBeta is null) return await release;
+            if (!includeBetas) return await release;
 
             var beta = CheckAsync(BetaUrl, currentVersion, currentBeta);
             var results = await Task.WhenAll(release, beta);

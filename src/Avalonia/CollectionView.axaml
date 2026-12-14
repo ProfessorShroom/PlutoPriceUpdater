@@ -90,6 +90,26 @@
       <Setter Property="Background" Value="{DynamicResource RecentHoverBg}" />
     </Style>
 
+    <Style Selector="Button.favourite">
+      <Setter Property="Background" Value="{DynamicResource ButtonBg}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="Margin" Value="0,0,8,4" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="MaxWidth" Value="300" />
+    </Style>
+    <Style Selector="Button.favourite:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonHoverBg}" />
+    </Style>
+    <Style Selector="Button.favourite.current">
+      <Setter Property="Background" Value="{DynamicResource AccentBg}" />
+    </Style>
+    <Style Selector="Button.favourite.missing">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
       <Setter Property="FontSize" Value="12" />
@@ -128,8 +148,11 @@
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Read the spreadsheet again, e.g. after updating prices" />
           <Button x:Name="AddCardButton" Classes="flat" Content="+ Add card" IsEnabled="False"
-                  Margin="0,0,12,4" VerticalAlignment="Center"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Search every card and add one to this spreadsheet, with its Cardmarket and TCGplayer IDs filled in" />
+          <Button x:Name="FavouriteButton" Classes="flat" Content="☆ Favourite Collection" IsEnabled="False"
+                  Margin="0,0,12,4" VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                  ToolTip.Tip="Open a spreadsheet first" />
 
           <TextBox x:Name="SearchBox" Width="220" PlaceholderText="Search name, set, rarity..."
                    Foreground="White" Margin="0,0,8,4" VerticalAlignment="Center" />
@@ -150,6 +173,10 @@
                      TextTrimming="CharacterEllipsis" MaxWidth="360" />
         </StackPanel>
       </Grid>
+    </Border>
+
+    <Border x:Name="FavouritesBar" DockPanel.Dock="Top" Padding="12,10,12,0" IsVisible="False">
+      <WrapPanel x:Name="FavouritesPanel" Orientation="Horizontal" />
     </Border>
 
     <Border DockPanel.Dock="Top" Padding="12,10,12,4">

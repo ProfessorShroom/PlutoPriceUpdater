@@ -1,0 +1,170 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PlutoPrice_Updater.SettingsWindow"
+        Title="Settings - PlutoPrice Updater"
+        Width="600" Height="720"
+        MinWidth="480" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBg}"
+        Icon="/Assets/app-icon.ico">
+
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource PanelBg}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinWidth" Value="240" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Width" Value="140" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="{DynamicResource ButtonBg}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Padding" Value="14,6" />
+    </Style>
+    <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonHoverBg}" />
+    </Style>
+    <Style Selector="Button.flat:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource InputBg}" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource AccentBg}" />
+    </Style>
+    <Style Selector="TextBox /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource InputBg}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource InputBg}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource InputBg}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}" Padding="16,10">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="CancelButton" Classes="flat" Content="Cancel" IsCancel="True" />
+        <Button x:Name="SaveButton" Classes="flat primary" Content="Save" IsDefault="True" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="16,16,16,4">
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Prices" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+              <TextBlock Classes="label" Text="Currency" />
+              <ComboBox x:Name="CurrencyCombo" Grid.Column="1" />
+              <TextBlock Classes="label" Grid.Row="1" Text="Price source" />
+              <ComboBox x:Name="SourceCombo" Grid.Row="1" Grid.Column="1"
+                        ToolTip.Tip="TCGplayer prices each printing and edition separately (English market, converted from US$); cards TCGplayer doesn't have use the Cardmarket price instead." />
+              <TextBlock Classes="label" Grid.Row="2" Text="Cardmarket price" />
+              <ComboBox x:Name="TypeCombo" Grid.Row="2" Grid.Column="1"
+                        ToolTip.Tip="Which Cardmarket price to use (for Cardmarket prices, and for cards TCGplayer doesn't have)" />
+              <TextBlock Classes="label" Grid.Row="3" Text="Default game" />
+              <ComboBox x:Name="GameCombo" Grid.Row="3" Grid.Column="1"
+                        ToolTip.Tip="Game to use when the spreadsheet has no Game column (or a blank Game cell)" />
+              <CheckBox x:Name="ImagesCheck" Grid.Row="4" Grid.Column="1" Content="Add card pictures to the spreadsheet"
+                        ToolTip.Tip="Only used if the spreadsheet has an Image column and a Set Code column" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Card conditions" />
+            <TextBlock Classes="hint" Margin="0,-6,0,4"
+                       Text="A card's price is multiplied by the percentage for its condition, so a Lightly Played card at 80% is priced at 80% of a Near Mint one." />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+              <TextBlock Classes="label" Text="Near Mint (NM)" />
+              <NumericUpDown x:Name="NmBox" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" FormatString="0.##" />
+              <TextBlock Classes="label" Grid.Row="1" Text="Lightly Played (LP)" />
+              <NumericUpDown x:Name="LpBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" FormatString="0.##" />
+              <TextBlock Classes="label" Grid.Row="2" Text="Moderately Played (MP)" />
+              <NumericUpDown x:Name="MpBox" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" FormatString="0.##" />
+              <TextBlock Classes="label" Grid.Row="3" Text="Heavily Played (HP)" />
+              <NumericUpDown x:Name="HpBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" FormatString="0.##" />
+              <TextBlock Classes="label" Grid.Row="4" Text="Damaged (DMG)" />
+              <NumericUpDown x:Name="DmgBox" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" FormatString="0.##" />
+              <Button x:Name="ResetConditionsButton" Grid.Row="5" Grid.Column="1" Classes="flat" Content="Reset to defaults"
+                      HorizontalAlignment="Left" Margin="0,4,0,0" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="App" />
+            <CheckBox x:Name="DarkModeCheck" Content="Dark mode" />
+            <CheckBox x:Name="ShowPricesCheck" Content="Show prices under the pictures on the Collection tab" />
+            <CheckBox x:Name="OpenLastCheck" Content="Open the last spreadsheet when the app starts" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Backups and downloads" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+              <TextBlock Classes="label" Text="Backups to keep" />
+              <StackPanel Grid.Column="1">
+                <NumericUpDown x:Name="BackupsBox" Minimum="0" Maximum="1000" Increment="1" FormatString="0" />
+                <TextBlock Classes="hint" Text="For each spreadsheet, in its Backups folder. 0 keeps every backup." />
+              </StackPanel>
+              <TextBlock Classes="label" Grid.Row="1" Text="Retries" />
+              <NumericUpDown x:Name="RetriesBox" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="10" Increment="1" FormatString="0" />
+              <TextBlock Classes="label" Grid.Row="2" Text="Wait between retries" />
+              <StackPanel Grid.Row="2" Grid.Column="1">
+                <NumericUpDown x:Name="RetryDelayBox" Minimum="0" Maximum="60" Increment="0.5" FormatString="0.#" />
+                <TextBlock Classes="hint" Text="Seconds, when a price or picture download fails." />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="UpdatesCard" Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="section" Text="Updates" />
+            <CheckBox x:Name="BetaCheck" Content="Get beta versions" />
+            <TextBlock x:Name="BetaHint" Classes="hint" />
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

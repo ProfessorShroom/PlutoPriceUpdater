@@ -61,41 +61,78 @@ This runs directly on Ubuntu, Fedora, or any other x86_64 distro with the usual 
 
 ## Linux (Flatpak - recommended distribution method)
 
-Flatpak is what covers Ubuntu *and* Fedora from a single artifact, and gives you `flatpak update` for free instead of needing your own updater on Linux.
+Flatpak covers Ubuntu, Fedora and every other distro from one build. Releases are published two ways:
 
-1. Publish the self-contained Linux build into the folder the manifest expects:
-   ```
-   dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r linux-x64 \
-     --self-contained true -p:PublishSingleFile=true \
-     -o packaging/flatpak/publish-linux-x64
-   ```
+- a signed Flatpak repository at https://plutopriceupdaterflatpak.professorshroom.com/ (`repo/`, plus `PlutoPriceUpdater.flatpakref`, `PlutoPriceUpdater-beta.flatpakref`, `PlutoPriceUpdater.flatpakrepo`, `branches.txt` and an index page), served by this repository's GitHub Pages with the custom domain `plutopriceupdaterflatpak.professorshroom.com`. That's a DNS-only CNAME in Cloudflare pointing to `professorshroom.github.io`. The website itself (professorshroom.com) is a separate Cloudflare Pages site and isn't involved; Cloudflare Pages couldn't host the repository anyway, because it limits files to 25 MiB and the app is one ~52 MB object.
+- `PlutoPriceUpdater.flatpak` on each GitHub release, built with `--repo-url` and the signing key, so a copy installed from it is connected to the repository and updates from it.
 
-2. Build and install locally to test:
-   ```
-   cd packaging/flatpak
-   flatpak-builder --user --install --force-clean --repo=repo builddir \
-     io.github.professorshroom.PlutoPriceUpdater.yml
-   ```
+The manifest is `packaging/flatpak/io.github.professorshroom.PlutoPriceUpdater.yml`. CI and local builds both use it.
 
-3. Run it:
-   ```
-   flatpak run io.github.professorshroom.PlutoPriceUpdater
-   ```
+### Building locally
 
-4. To distribute, bundle it into a single `.flatpak` file:
-   ```
-   flatpak build-bundle repo PlutoPrice-Updater.flatpak \
-     io.github.professorshroom.PlutoPriceUpdater
-   ```
-   which users install with `flatpak install PlutoPrice-Updater.flatpak`.
+`scripts/build-flatpak.sh` publishes the linux-x64 build into `packaging/flatpak/publish-linux-x64`, builds the Flatpak, installs it for your user and runs it. Note that installing a local build changes the app's origin, so that copy won't update from the repository until you reinstall it from the `.flatpakref` (or run `scripts/updatePlutoPriceUpdaterFlatpak.sh`, which reconnects a copy whose origin has no URL).
+
+By hand:
+
+```
+dotnet publish src/Avalonia/PlutoPrice-Updater.App.csproj -c Release -r linux-x64 \
+  --self-contained true -o packaging/flatpak/publish-linux-x64
+cd packaging/flatpak
+flatpak-builder --user --install --force-clean --repo=repo builddir \
+  io.github.professorshroom.PlutoPriceUpdater.yml
+flatpak run io.github.professorshroom.PlutoPriceUpdater
+```
 
 ### Automated releases
 
-`.github/workflows/release-flatpak.yml` runs on any tag matching `v*.*.*.*` (e.g. `v3.0.0.0`). It publishes `linux-x64`, builds the Flatpak from that binary and attaches `PlutoPriceUpdater.flatpak` to the GitHub Release. No extra secrets are needed.
+`.github/workflows/release-flatpak.yml` runs on any tag matching `v*.*.*.*`. The repository has two Flatpak branches (channels inside the Flatpak repository, nothing to do with git branches), picked from the tag:
 
-The workflow adds the Flathub remote only to install the Freedesktop runtime and SDK; the app itself is not published there.
+- **`master`**: full releases (tags without `b`).
+- **`beta`**: betas (tags with `b`), and also each full release that is newer than the current beta. So someone on the beta channel gets b1, b2, b3 and then the full release, and a 5.5.0.1 hotfix never replaces a 5.6.0.0b1 beta.
 
-The same workflow adds the release to the appdata from `CHANGELOG.md` (using `scripts/appdata_release.py`) before building. `update-readme-changelog.yml` keeps the committed appdata up to date whenever `CHANGELOG.md` is pushed to `main`.
+Steps:
+
+1. Adds the release to the appdata from `CHANGELOG.md` (`scripts/appdata_release.py`) and publishes linux-x64.
+2. `scripts/build-flatpak-repo.sh <tag> <site-url> site <public-key>` (needs `GPG_KEY` and `GNUPGHOME`):
+   - Each Pages deploy replaces the whole site, so it first copies the published repository with `ostree pull --mirror` (checking signatures with the public key). `branches.txt` lists each branch's version and commit. It's fetched with a cache-busting query, and if the copied commits don't match it, the job stops instead of deploying a repository that has lost a branch. Re-run it a few minutes later. With no `branches.txt` (HTTP 404) it starts a new repository.
+   - `flatpak-builder --default-branch=<branch>` builds and signs the commit. For a full release, `flatpak build-commit-from` also puts it on `beta` if it's newer than the beta there (versions compared with `scripts/update_xml.py`'s `parse`/`rank`).
+   - `flatpak build-update-repo --prune --prune-depth=0` signs the summary and keeps only the newest commit of each branch (about 50 MB a branch).
+   - Writes `branches.txt`, and `scripts/flatpak_repo_files.sh` writes the two `.flatpakref` files, the `.flatpakrepo` (all carry the public key) and `index.html`.
+3. Bundles `PlutoPriceUpdater.flatpak` from the tag's branch with `--repo-url`, `--gpg-keys` and `--runtime-repo` (Flathub, for the Freedesktop runtime) and attaches it to the release.
+4. The `deploy-repo` job deploys `site/` to GitHub Pages. The whole workflow is in one concurrency group, so two releases never build from the same copy.
+
+If `FLATPAK_GPG_PRIVATE_KEY` isn't set, it builds an unsigned bundle without `--repo-url`, doesn't touch the repository and logs a warning.
+
+`scripts/build-flatpak-repo.sh` can be tried locally against a scratch key and a folder served with `python3 -m http.server`. Set `FLATPAK_STATE_DIR` and `FLATPAK_BUILD_DIR` to keep flatpak-builder's folders out of the checkout, and don't set `FLATPAK_USER_DIR` while building, or flatpak-builder can't find the SDK.
+
+The Flathub remote is only used to install the Freedesktop runtime and SDK. The app isn't published on Flathub (dropped in 2.0.2.0 as too strict). Its `--talk-name=org.freedesktop.Flatpak` permission wouldn't be allowed there anyway.
+
+Every workflow step that writes anything (release assets, Pages deploys) uses the ProfessorShroom GitHub App token, so it shows as `professorshroom[bot]`.
+
+### One-time setup
+
+1. **Signing key.** Create a key with no passphrase that is used only for this repository, and keep a backup of the private key somewhere safe. If it's lost, every installed copy has to be reconnected by hand.
+   ```
+   export GNUPGHOME=$(mktemp -d)
+   gpg --batch --passphrase '' --quick-gen-key "PlutoPrice Updater Flatpak repository" rsa4096 sign never
+   gpg --armor --export-secret-keys > plutopriceupdater-flatpak-private.asc
+   ```
+   Add the contents of `plutopriceupdater-flatpak-private.asc` as the repository secret `FLATPAK_GPG_PRIVATE_KEY`.
+2. **GitHub Pages.** Settings → Pages → Source: **GitHub Actions**.
+3. **Domain.** In Cloudflare DNS for professorshroom.com, add a CNAME `plutopriceupdaterflatpak` → `professorshroom.github.io`, proxy status **DNS only** (grey cloud). Then in Settings → Pages → Custom domain enter `plutopriceupdaterflatpak.professorshroom.com`, wait for the DNS check and certificate, and tick **Enforce HTTPS**. With Actions deployments no `CNAME` file is needed.
+4. **Allow tags to deploy.** Settings → Environments → `github-pages` → Deployment branches and tags: add a tag rule `v*`. By default only `main` may deploy, and releases run from tags.
+5. **App permission.** The ProfessorShroom GitHub App needs **Pages: Read and write** on this repository, because the deploy uses its token.
+
+### Updating
+
+- **In the app:** `UpdateInstaller` sees it's in a Flatpak (`FLATPAK_ID`) and which branch it's on (`branch=` in the `[Instance]` section of `/.flatpak-info`). It offers the update `UpdateChecker` finds (a beta also reads `update-beta.xml`). A beta update is only offered on the `beta` branch. Clicking the version link runs, through `flatpak-spawn --host`:
+  1. `flatpak info` (user or system install, origin)
+  2. `flatpak remotes --show-disabled` (whether the origin has a URL), and `flatpak remote-modify --enable --url --gpg-import --gpg-verify` if it has none (the key comes from the `.flatpakrepo`)
+  3. same branch: `flatpak update <id>//<branch>`. Different branch: `flatpak install --or-update <origin> <id>//<target>`
+  4. compares the target branch's commit before and after, so a summary with a bad signature or a release that hasn't been deployed yet is reported, not treated as success
+  5. relaunches with `flatpak run --branch=…` from a host shell that outlives the app. When the target branch differs from the installed one, that shell first uninstalls the old branch and runs `flatpak make-current <id> <target>`. The target is `beta` when the offered update is a beta or **Get beta versions** is on (`UpdateChecker.WantsBetas`), otherwise `master`. Turning the setting on in Settings switches to `beta` straight away (`SwitchToBetaChannelAsync`); turning it off waits for the next full release, so nobody is downgraded. Settings are kept, because Flatpak keeps app data per app ID, not per branch.
+- **Script:** `scripts/updatePlutoPriceUpdaterFlatpak.sh` connects every installed branch's origin the same way and runs `flatpak update`, or installs from the `.flatpakref` if the app isn't installed. `--beta` installs from `PlutoPriceUpdater-beta.flatpakref`, or switches an installed copy to the beta branch (it removes the others). `PLUTOPRICE_FLATPAK_SITE` overrides the site URL for testing.
+- **Copies installed from a `.flatpak` before this change** have origin `plutopriceupdater-origin` with no URL, no signature checking, the `master` branch and no permission to reach the host, so they need the script (or a reinstall) once.
 
 ### Sandbox permissions
 
@@ -103,3 +140,5 @@ The Flatpak is given `--filesystem=home` so that the rotating `Backups/` folder
 can be created next to whatever spreadsheet the user opens, anywhere in their
 home directory. This is broader than the single-file access the file picker
 alone would need.
+
+`--talk-name=org.freedesktop.Flatpak` lets the app run commands on the host with `flatpak-spawn --host`. It's only used for the update (see above), but it's effectively unrestricted host access, which is acceptable because the app is distributed from its own repository and not Flathub.

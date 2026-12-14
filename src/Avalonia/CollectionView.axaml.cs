@@ -223,6 +223,12 @@ namespace PlutoPrice_Updater
         private string? _path;
 
         public string? CurrentPath => _path;
+
+        public bool ShowPrices
+        {
+            get => ShowPricesToggle.IsChecked == true;
+            set => ShowPricesToggle.IsChecked = value;
+        }
         private bool _suppressRefresh;
         private CardTile? _selected;
         private bool _saving;
@@ -242,6 +248,12 @@ namespace PlutoPrice_Updater
             RemoveNoButton.Click += (_, __) => ShowRemoveConfirm(false);
             RemoveYesButton.Click += async (_, __) => await RemoveAsync();
             ShowRecent(AppConfig.Load().RecentFiles);
+            ShowFavourites(AppConfig.Load().FavouriteFiles);
+            FavouriteButton.Click += (_, __) =>
+            {
+                if (_path != null)
+                    ShowFavourites(AppConfig.ToggleFavourite(_path));
+            };
             ReloadButton.Click += async (_, __) => { if (_path != null) await LoadAsync(_path); };
             SetUpAddCard();
 
@@ -747,7 +759,51 @@ namespace PlutoPrice_Updater
                 ReloadButton.IsEnabled = _path != null;
                 AddCardButton.IsEnabled = _data != null;
                 RecentSection.IsVisible = _data == null && _recent.Count > 0;
+                ShowFavourites(AppConfig.Load().FavouriteFiles);
             }
+        }
+
+        private void ShowFavourites(IReadOnlyList<string> favourites)
+        {
+            FavouritesPanel.Children.Clear();
+            foreach (string file in favourites)
+            {
+                bool exists = File.Exists(file);
+                bool current = _path != null && AppConfig.SamePath(file, _path);
+                var button = new Button
+                {
+                    Classes = { "favourite" },
+                    Content = new TextBlock
+                    {
+                        Text = "★ " + Path.GetFileNameWithoutExtension(file),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    },
+                };
+                button.Classes.Set("current", current);
+                button.Classes.Set("missing", !exists);
+                ToolTip.SetTip(button, exists ? file : $"Can't find this file any more: {file}");
+
+                var remove = new MenuItem { Header = "Remove from favourites" };
+                remove.Click += (_, __) => ShowFavourites(AppConfig.RemoveFavourite(file));
+                button.ContextMenu = new ContextMenu { Items = { remove } };
+                button.Click += async (_, __) =>
+                {
+                    if (_path == null || !AppConfig.SamePath(file, _path))
+                        await LoadAsync(file);
+                };
+                FavouritesPanel.Children.Add(button);
+            }
+            FavouritesBar.IsVisible = favourites.Count > 0;
+
+            bool isFavourite = _path != null && favourites.Any(f => AppConfig.SamePath(f, _path));
+            bool full = favourites.Count >= AppConfig.MaxFavourites;
+            FavouriteButton.Content = isFavourite ? "★ Favourite Collection" : "☆ Favourite Collection";
+            FavouriteButton.IsEnabled = _data != null && (isFavourite || !full);
+            ToolTip.SetTip(FavouriteButton,
+                _data == null ? "Open a spreadsheet first"
+                : isFavourite ? "Remove this spreadsheet from your favourites"
+                : full ? $"You already have {AppConfig.MaxFavourites} favourites. Right-click one on the favourites bar to remove it first."
+                : $"Add this spreadsheet to the favourites bar, for one-click access (up to {AppConfig.MaxFavourites})");
         }
 
         public event Action<IReadOnlyList<string>>? RecentFilesChanged;

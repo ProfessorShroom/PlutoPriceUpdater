@@ -52,6 +52,14 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("openLastFileOnStartup")]
         public bool OpenLastFileOnStartup { get; set; } = true;
 
+        public const int MaxFavourites = 3;
+
+        [JsonPropertyName("favouriteFiles")]
+        public List<string> FavouriteFiles { get; set; } = new();
+
+        [JsonPropertyName("betaUpdates")]
+        public bool? BetaUpdates { get; set; }
+
         [JsonIgnore]
         public string? LastFile => ExistingRecentFiles().FirstOrDefault();
 
@@ -71,6 +79,27 @@ namespace PlutoPrice_Updater.Core
                 config.RecentFiles.RemoveRange(MaxRecentFiles, config.RecentFiles.Count - MaxRecentFiles);
             TrySave(config);
             return config.RecentFiles;
+        }
+
+        public static bool SamePath(string a, string b) =>
+            PathComparer.Equals(Path.GetFullPath(a), Path.GetFullPath(b));
+
+        public static List<string> ToggleFavourite(string path)
+        {
+            string full = Path.GetFullPath(path);
+            var config = Load();
+            if (config.FavouriteFiles.RemoveAll(f => SamePath(f, full)) == 0 && config.FavouriteFiles.Count < MaxFavourites)
+                config.FavouriteFiles.Add(full);
+            TrySave(config);
+            return config.FavouriteFiles;
+        }
+
+        public static List<string> RemoveFavourite(string path)
+        {
+            var config = Load();
+            config.FavouriteFiles.RemoveAll(f => SamePath(f, path));
+            TrySave(config);
+            return config.FavouriteFiles;
         }
 
         public static List<string> RemoveRecentFile(string path)
