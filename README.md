@@ -276,9 +276,10 @@ The currency, price source, price type, default game and dark mode you pick in t
 
 #### Latest Update
 
-**Version 5.4.2.1 / 5.4.2.0**
+**Version 5.4.2.2 / 5.4.2.1 / 5.4.2.0**
 
-- **_5.4.2.1_** Workflow changes, now uses ProfessorShroom[bot]
+- **_5.4.2.2_** Fixed permissions issue with macOS releases.
+- **_5.4.2.1_** Workflow changes, now uses [ProfessorShroom[bot]](https://github.com/apps/professorshroom).
 - **_5.4.2.0_** A "Prices not updated today" warning now shows at the top of the collection tab, next to the file name, when none of the cards in the sheet have today's date under Price Updated. Hover over it to see the date of the last price update.
 - **_5.4.2.0_** The Prices button on the collection tab now sits with the other filter buttons and has a dot like they do: green when prices are shown, red when they're hidden.
 
