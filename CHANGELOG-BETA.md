@@ -2,6 +2,11 @@
 
 Release notes for beta versions. Full releases are in [CHANGELOG.md](CHANGELOG.md).
 
+## 5.5.0.0b2
+
+### Changed
+- On Linux, the Updates section of Settings says which channel of the Flatpak repository the app is on: beta or full-release.
+
 ## 5.5.0.0b1
 
 ### Added
