@@ -290,18 +290,35 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.4.2.2 / 5.4.2.1 / 5.4.2.0**
+**Version 5.5.0.0**
 
-- **_5.4.2.2_** Fixed permissions issue with macOS releases.
-- **_5.4.2.1_** Workflow changes, now uses [ProfessorShroom[bot]](https://github.com/apps/professorshroom).
-- **_5.4.2.0_** A "Prices not updated today" warning now shows at the top of the collection tab, next to the file name, when none of the cards in the sheet have today's date under Price Updated. Hover over it to see the date of the last price update.
-- **_5.4.2.0_** The Prices button on the collection tab now sits with the other filter buttons and has a dot like they do: green when prices are shown, red when they're hidden.
+- **_5.5.0.0_** A Settings window (**⚙ Settings**, top right) with every setting in one place: currency, price source, Cardmarket price, default game and card pictures, the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep and download retries. Some of these could only be changed in the config file before.
+- **_5.5.0.0_** Beta versions on every platform: turn on **Get beta versions** in Settings to be offered each new beta and each full release, whichever is newer. Turn it off and you go back to full releases (if you're on a beta, from the next full release). Betas you're already running keep getting betas until you turn it off.
+- **_5.5.0.0_** Favourites: press **☆ Favourite Collection** on the Collection tab to put up to 3 spreadsheets on a favourites bar under the buttons, for one-click access. Right-click one to remove it.
+- **_5.5.0.0_** One-click updates for the Linux Flatpak, like the Windows installer: when a new version is out, click the version link at the bottom of the app and it updates itself and reopens. The Flatpak now has its own signed repository at [plutopriceupdaterflatpak.professorshroom.com](https://plutopriceupdaterflatpak.professorshroom.com/), so it also updates with `flatpak update`, GNOME Software and Discover. Install it from [`PlutoPriceUpdater.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) or with the install script.
+- **_5.5.0.0_** The Flatpak install script now installs from the repository and updates with `flatpak update`, instead of downloading the whole app again each time. Run it once to connect a copy installed from an earlier `.flatpak` file to the repository; after that the app updates itself.
+- **_5.5.0.0_** The `PlutoPriceUpdater.flatpak` file on each release connects to the repository when installed, so copies installed from it get updates too. It also adds Flathub for the runtime if it's missing.
+- **_5.5.0.0_** Linux betas have their own channel in the Flatpak repository. Install the beta from [`PlutoPriceUpdater-beta.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) or with the install script's `--beta` option. Whether a copy follows betas or full releases is the Get beta versions setting: turning it on moves the app to the beta channel straight away, and turning it off moves it back to full releases at the next full release.
+- **_5.5.0.0_** The Flatpak asks for permission to run Flatpak commands on your computer (`org.freedesktop.Flatpak`), which it needs to update itself.
+- **_5.5.0.0_** On Linux, the Updates section of Settings says which channel of the Flatpak repository the app is on: beta or full-release.
+- **_5.5.0.0_** GNOME Software and Discover show PlutoPrice Updater's icon when you open the install link.
+- **_5.5.0.0_** "Needs upgrade" cards on the Collection tab use a stronger blue, so they stand out against the light theme's blue background.
+- **_5.5.0.0_** The README, appdata and screenshot updates after each push are now one workflow making one commit, instead of three workflows making a commit each.
+- **_5.5.0.0_** Removed `scripts/build-flatpak-local.sh`, which did the same as `scripts/build-flatpak.sh`. Local and release Flatpak builds now use the same manifest, with the 26.08 runtime.
+- **_5.5.0.0_** The coloured bar at the top of each card on the Collection tab now fits the card's rounded corners, instead of sitting slightly inside them.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.4.2.2 / 5.4.2.1 / 5.4.2.0**
+
+- **_5.4.2.2_** Fixed permissions issue with macOS releases.
+- **_5.4.2.1_** Workflow changes, now uses [ProfessorShroom[bot]](https://github.com/apps/professorshroom).
+- **_5.4.2.0_** A "Prices not updated today" warning now shows at the top of the collection tab, next to the file name, when none of the cards in the sheet have today's date under Price Updated. Hover over it to see the date of the last price update.
+- **_5.4.2.0_** The Prices button on the collection tab now sits with the other filter buttons and has a dot like they do: green when prices are shown, red when they're hidden.
 
 **Version 5.4.1.0**
 
