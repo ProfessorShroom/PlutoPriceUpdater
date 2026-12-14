@@ -16,9 +16,6 @@ jobs:
     runs-on: macos-latest
     env:
       HAS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE != '' }}
-    strategy:
-      matrix:
-        rid: [osx-arm64, osx-x64]
 
     steps:
       - name: Checkout
@@ -52,12 +49,15 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: bash packaging/macos/build-app.sh "${{ matrix.rid }}" mac-output
+        run: |
+          bash packaging/macos/build-app.sh osx-arm64 mac-output
+          bash packaging/macos/build-app.sh osx-x64 mac-output
+          ls mac-output/PlutoPriceUpdater-macOS-arm64.zip mac-output/PlutoPriceUpdater-macOS-x64.zip
 
       - name: Keep the zip as a workflow artifact
         uses: actions/upload-artifact@v7
         with:
-          name: PlutoPriceUpdater-${{ matrix.rid }}
+          name: PlutoPriceUpdater-macOS
           path: mac-output/*.zip
 
       - name: Create app token

@@ -84,7 +84,7 @@ def main():
     current_parsed = parse(current[1]) if current else None
     if not current_parsed:
         sys.exit(f"{path} doesn't have a version")
-    if rank(parsed) <= rank(current_parsed):
+    if rank(parsed) < rank(current_parsed) or (rank(parsed) == rank(current_parsed) and (not mac or "<macArm64Url>" in xml)):
         print(f"{path} is already at {current[1]}, leaving it alone")
         return
 
