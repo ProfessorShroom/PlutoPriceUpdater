@@ -3,7 +3,8 @@
 
 APP_ID="io.github.professorshroom.PlutoPriceUpdater"
 OLD_APP_ID="io.github.professorshroom.CardmarketPriceUpdater"
-SITE="${PLUTOPRICE_FLATPAK_SITE:-https://plutopriceupdaterflatpak.professorshroom.com/}"
+SITE="${PLUTOPRICE_FLATPAK_SITE:-https://flatpak.professorshroom.com/}"
+OLD_REPO_URL="https://plutopriceupdaterflatpak.professorshroom.com/repo/"
 SITE="${SITE%/}/"
 REPO_URL="${SITE}repo/"
 OLD_INSTALL_DIR="$HOME/.local/share/CardmarketPriceUpdater"
@@ -24,12 +25,12 @@ connect() {
   line=$(flatpak remotes --user --show-disabled --columns=name,url,options | awk -F'\t' -v o="$origin" '$1 == o')
   url=$(printf '%s' "$line" | cut -f2)
   options=$(printf '%s' "$line" | cut -f3)
-  if [ -n "$url" ] && { [ "${url%/}" != "${REPO_URL%/}" ] || ! printf '%s' "$options" | grep -qE 'no-gpg-verify|disabled'; }; then
+  if [ -n "$url" ] && [ "${url%/}" != "${OLD_REPO_URL%/}" ] && { [ "${url%/}" != "${REPO_URL%/}" ] || ! printf '%s' "$options" | grep -qE 'no-gpg-verify|disabled'; }; then
     return 0
   fi
-  echo "Connecting PlutoPrice Updater to its Flatpak repository, so it can update itself from now on..."
+  echo "Connecting PlutoPrice Updater to the ProfessorShroom Flatpak repository, so it can update itself from now on..."
   if [ ! -s "$TMP_DIR/key.gpg" ]; then
-    if ! curl -fsL "${SITE}PlutoPriceUpdater.flatpakrepo" -o "$TMP_DIR/repo.flatpakrepo"; then
+    if ! curl -fsL "${SITE}professorshroom.flatpakrepo" -o "$TMP_DIR/repo.flatpakrepo"; then
       echo "Couldn't download the repository details (network issue?)." >&2
       exit 1
     fi

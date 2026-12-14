@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.5.0.1
+
+### Changed
+- The Linux Flatpak now comes from the ProfessorShroom Flatpak repository at [flatpak.professorshroom.com](https://flatpak.professorshroom.com/), which will hold all of ProfessorShroom's Linux apps. The old address has closed: if you installed the Flatpak with 5.5.0.0, run the install script once (see the README) to move over and update.
+
 ## 5.5.0.0
 
 ### Added

@@ -39,7 +39,7 @@ Your collection is a spreadsheet (`.ods` or `.xlsx`): the app makes a new one fo
 1. **Install it.**
    - **Windows:** download and run `PlutoPriceUpdater-Setup.exe` from the [latest release](https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest). If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
    - **Mac:** download `PlutoPriceUpdater-macOS-arm64.zip` (Apple Silicon: M1 and later) or `PlutoPriceUpdater-macOS-x64.zip` (Intel) from the same release, open it and drag **PlutoPrice Updater** into Applications. If macOS won't open it the first time, see [Installing and updating](#installing-and-updating).
-   - **Linux:** [install it from the Flatpak repository](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) (opens in GNOME Software or Discover), or run this in a terminal, then open PlutoPrice Updater from your app menu:
+   - **Linux:** [install it from the Flatpak repository](https://flatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) (opens in GNOME Software or Discover), or run this in a terminal, then open PlutoPrice Updater from your app menu:
      ```bash
      curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
      ```
@@ -92,10 +92,10 @@ The app isn't notarised by Apple, so the first time you open it macOS says it ca
 
 Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it downloads the update, checks its signature, replaces itself and reopens, without the warning above. Settings are kept in `~/.config/PlutoPriceUpdater`.
 
-**Linux (Flatpak).** PlutoPrice Updater has its own Flatpak repository at [plutopriceupdaterflatpak.professorshroom.com](https://plutopriceupdaterflatpak.professorshroom.com/). Install it by opening [`PlutoPriceUpdater.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) in GNOME Software or Discover, or with:
+**Linux (Flatpak).** PlutoPrice Updater is in the ProfessorShroom Flatpak repository at [flatpak.professorshroom.com](https://flatpak.professorshroom.com/). Install it by opening [`PlutoPriceUpdater.flatpakref`](https://flatpak.professorshroom.com/PlutoPriceUpdater.flatpakref) in GNOME Software or Discover, or with:
 
 ```bash
-flatpak install --user --from https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater.flatpakref
+flatpak install --user --from https://flatpak.professorshroom.com/PlutoPriceUpdater.flatpakref
 ```
 
 Or run the install script, which does the same and also moves over an older install (see below):
@@ -104,9 +104,9 @@ Or run the install script, which does the same and also moves over an older inst
 curl -sL https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/scripts/updatePlutoPriceUpdaterFlatpak.sh | bash
 ```
 
-Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it updates itself through Flatpak and reopens. To try betas, install [`PlutoPriceUpdater-beta.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) instead, or run the script with `--beta` (`... | bash -s -- --beta`). The beta gets each new beta and each full release. To go back to full releases only, turn off **Get beta versions** in **⚙ Settings**. It also updates with `flatpak update` and in GNOME Software or Discover, like any other Flatpak. Every update is signed, and Flatpak checks the signature before installing it. Launch the app from your app menu or with `flatpak run io.github.professorshroom.PlutoPriceUpdater`.
+Updates work like the Windows installer: when a new version is out, click the version link at the bottom of the app and it updates itself through Flatpak and reopens. To try betas, install [`PlutoPriceUpdater-beta.flatpakref`](https://flatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) instead, or run the script with `--beta` (`... | bash -s -- --beta`). The beta gets each new beta and each full release. To go back to full releases only, turn off **Get beta versions** in **⚙ Settings**. It also updates with `flatpak update` and in GNOME Software or Discover, like any other Flatpak. Every update is signed, and Flatpak checks the signature before installing it. Launch the app from your app menu or with `flatpak run io.github.professorshroom.PlutoPriceUpdater`.
 
-**Installed the Flatpak a while ago?** Copies installed from an older `.flatpak` file on the releases page, or with an older version of the script, aren't connected to the repository, so they can't update by themselves. Run the script above once and it connects your copy and updates it, keeping your settings. After that, updates work as above. The `PlutoPriceUpdater.flatpak` file on each release is still there, and copies installed from it now connect to the repository by themselves.
+**Installed the Flatpak a while ago?** Copies installed from an older `.flatpak` file on the releases page, or with an older version of the script, aren't connected to the repository, so they can't update by themselves. Run the script above once and it connects your copy and updates it, keeping your settings. After that, updates work as above. The `PlutoPriceUpdater.flatpak` file on each release is still there, and copies installed from it now connect to the repository by themselves. **Installed the Flatpak with 5.5.0.0?** That version used the repository's old address (`plutopriceupdaterflatpak.professorshroom.com`), which has closed, so it won't see new versions. Run the script above once to move your copy to the new address and update it.
 
 **Linux without a desktop (servers, headless).** This installs the self-contained command-line version to `~/.local/bin` (make sure that's on your PATH). No Flatpak, GUI runtime or display is needed. Re-run it to update:
 

@@ -12,9 +12,10 @@ namespace PlutoPrice_Updater.Core
     public static class UpdateInstaller
     {
         public const string ReleasesPage = "https://github.com/ProfessorShroom/PlutoPriceUpdater/releases/latest";
-        public const string FlatpakSite = "https://plutopriceupdaterflatpak.professorshroom.com/";
+        public const string FlatpakSite = "https://flatpak.professorshroom.com/";
         public const string FlatpakRepoUrl = FlatpakSite + "repo/";
-        public const string FlatpakRepoFile = FlatpakSite + "PlutoPriceUpdater.flatpakrepo";
+        public const string FlatpakRepoFile = FlatpakSite + "professorshroom.flatpakrepo";
+        private const string OldFlatpakRepoUrl = "https://plutopriceupdaterflatpak.professorshroom.com/repo/";
 
         public static string? FlatpakId =>
             OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 } id ? id : null;
@@ -189,10 +190,11 @@ namespace PlutoPrice_Updater.Core
             var line = remotes.Output.Split('\n').Select(l => l.Split('\t')).FirstOrDefault(c => c[0].Trim() == remote);
             string url = line is { Length: > 1 } ? line[1].Trim() : "";
             string options = line is { Length: > 2 } ? line[2] : "";
-            bool ours = url.Length == 0 || url.TrimEnd('/') == FlatpakRepoUrl.TrimEnd('/');
-            if (ours && (url.Length == 0 || options.Contains("no-gpg-verify") || options.Contains("disabled")))
+            bool current = url.TrimEnd('/') == FlatpakRepoUrl.TrimEnd('/');
+            bool old = url.TrimEnd('/') == OldFlatpakRepoUrl.TrimEnd('/');
+            if (url.Length == 0 || old || (current && (options.Contains("no-gpg-verify") || options.Contains("disabled"))))
             {
-                log("Connecting this copy to the PlutoPrice Updater Flatpak repository...");
+                log("Connecting this copy to the ProfessorShroom Flatpak repository...");
                 await ConnectFlatpakRemoteAsync(scope, remote);
             }
 

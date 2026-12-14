@@ -14,13 +14,11 @@ concurrency:
 
 env:
   APP_ID: io.github.professorshroom.PlutoPriceUpdater
-  SITE_URL: https://plutopriceupdaterflatpak.professorshroom.com/
+  SITE_URL: https://flatpak.professorshroom.com/
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      publish-repo: ${{ steps.signing.outputs.publish-repo }}
 
     steps:
       - name: Checkout
@@ -48,49 +46,19 @@ jobs:
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install --system --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 
-      - name: Import the repository signing key
-        id: signing
-        env:
-          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+      - name: Build Flatpak
         run: |
           case "$GITHUB_REF_NAME" in *b*) BRANCH=beta ;; *) BRANCH=master ;; esac
           echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
-          if [ -z "$FLATPAK_GPG_PRIVATE_KEY" ]; then
-            echo "publish-repo=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::FLATPAK_GPG_PRIVATE_KEY isn't set, so the Flatpak repository isn't updated and the bundle can't update itself."
-            exit 0
-          fi
-          export GNUPGHOME="$RUNNER_TEMP/gnupg"
-          mkdir -m 700 "$GNUPGHOME"
-          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
-          KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
-          gpg --export "$KEY" > "$RUNNER_TEMP/repo-key.gpg"
-          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
-          echo "GPG_KEY=$KEY" >> "$GITHUB_ENV"
-          echo "publish-repo=true" >> "$GITHUB_OUTPUT"
-
-      - name: Build Flatpak
-        env:
-          PUBLISH_REPO: ${{ steps.signing.outputs.publish-repo }}
-        run: |
-          if [ "$PUBLISH_REPO" = "true" ]; then
-            bash scripts/build-flatpak-repo.sh "$GITHUB_REF_NAME" "$SITE_URL" site "$RUNNER_TEMP/repo-key.gpg"
-          else
-            mkdir -p site
-            flatpak-builder --force-clean --default-branch="$BRANCH" --repo=site/repo build-dir "packaging/flatpak/$APP_ID.yml"
-          fi
+          flatpak-builder --force-clean --default-branch="$BRANCH" --repo=local-repo build-dir "packaging/flatpak/$APP_ID.yml"
 
       - name: Create bundle
-        env:
-          PUBLISH_REPO: ${{ steps.signing.outputs.publish-repo }}
         run: |
-          REMOTE=()
-          if [ "$PUBLISH_REPO" = "true" ]; then
-            REMOTE=(--repo-url="${SITE_URL}repo/" --gpg-keys="$RUNNER_TEMP/repo-key.gpg")
-          fi
-          flatpak build-bundle "${REMOTE[@]}" \
+          flatpak build-bundle \
+            --repo-url="${SITE_URL}repo/" \
+            --gpg-keys=packaging/flatpak/professorshroom-flatpak.gpg \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            site/repo PlutoPriceUpdater.flatpak "$APP_ID" "$BRANCH"
+            local-repo PlutoPriceUpdater.flatpak "$APP_ID" "$BRANCH"
 
       - name: Create app token
         id: appToken
@@ -108,33 +76,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.appToken.outputs.token }}
 
-      - name: Upload the Flatpak repository
-        if: steps.signing.outputs.publish-repo == 'true'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
-  deploy-repo:
-    needs: build
-    if: needs.build.outputs.publish-repo == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Create app token
-        id: appToken
+      - name: Create token for the Flatpak repository
+        id: flatpakToken
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ProfessorShroom
+          repositories: flatpak
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
-        with:
-          token: ${{ steps.appToken.outputs.token }}
+      - name: Publish to the Flatpak repository
+        env:
+          GH_TOKEN: ${{ steps.flatpakToken.outputs.token }}
+        run: |
+          gh api repos/ProfessorShroom/flatpak/dispatches \
+            -f event_type=publish \
+            -f "client_payload[app]=$APP_ID" \
+            -f "client_payload[tag]=$GITHUB_REF_NAME"
+          echo "Asked ProfessorShroom/flatpak to publish $APP_ID $GITHUB_REF_NAME. It appears at $SITE_URL a few minutes after that repository's Publish run finishes."
