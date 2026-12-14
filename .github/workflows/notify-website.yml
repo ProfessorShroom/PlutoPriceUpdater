@@ -6,6 +6,7 @@ on:
     paths:
       - "README.md"
       - "CHANGELOG.md"
+      - "images/**"
   workflow_dispatch:
 
 jobs:

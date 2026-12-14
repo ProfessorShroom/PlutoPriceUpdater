@@ -9,7 +9,6 @@ using System.Xml.Linq;
 
 namespace PlutoPrice_Updater.Core
 {
-    // Beta is the beta number (3 for 5.2.0.0b3), or null for a full release.
     public record UpdateInfo(Version Version, int? Beta, string DownloadUrl, string PortableUrl, string ChangelogUrl, bool Mandatory,
         string? MacArm64Url = null, string? MacX64Url = null)
     {
@@ -30,7 +29,6 @@ namespace PlutoPrice_Updater.Core
 
         private static readonly Regex VersionPattern = new(@"^(\d+\.\d+\.\d+\.\d+)(?:b(\d+))?$");
 
-        // "5.2.0.0b3" -> (5.2.0.0, 3), "5.2.0.0" -> (5.2.0.0, null).
         public static bool TryParse(string? text, out Version version, out int? beta)
         {
             version = new Version(0, 0, 0, 0);
@@ -42,7 +40,6 @@ namespace PlutoPrice_Updater.Core
             return true;
         }
 
-        // A full release is newer than any beta of the same version: 5.2.0.0b1 < 5.2.0.0b2 < 5.2.0.0.
         public static int Compare(Version a, int? aBeta, Version b, int? bBeta)
         {
             int byVersion = a.CompareTo(b);

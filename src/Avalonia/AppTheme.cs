@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 
+// Copyright © Charlie Howard 2025-2026 All rights reserved
+
 namespace PlutoPrice_Updater
 {
     internal static class AppTheme

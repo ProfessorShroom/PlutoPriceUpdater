@@ -1,3 +1,5 @@
+# Copyright © Charlie Howard 2025-2026 All rights reserved
+
 import re
 import sys
 

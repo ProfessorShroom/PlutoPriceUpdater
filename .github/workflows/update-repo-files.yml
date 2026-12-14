@@ -1,0 +1,235 @@
+name: Update README and Screenshots
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*.*"]
+    paths:
+      - "CHANGELOG.md"
+      - "Template.ods"
+      - "scripts/readme_changelog.py"
+      - "scripts/appdata_release.py"
+      - "scripts/template-to-readme.py"
+      - "scripts/template-print-range.py"
+      - ".github/workflows/update-repo-files.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-repo-files
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      changelog: ${{ steps.paths.outputs.changelog }}
+      template: ${{ steps.paths.outputs.template }}
+      screenshots: ${{ steps.paths.outputs.screenshots }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Work out what changed
+        id: paths
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "Release tag: screenshots only."
+            if [[ "$GITHUB_REF_NAME" =~ b[0-9]+$ ]]; then
+              echo "Beta tag: nothing to do."
+              printf 'changelog=false\ntemplate=false\nscreenshots=false\n' >> "$GITHUB_OUTPUT"
+            else
+              printf 'changelog=false\ntemplate=false\nscreenshots=true\n' >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" != "push" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "Running everything."
+            printf 'changelog=true\ntemplate=true\n' >> "$GITHUB_OUTPUT"
+            echo "screenshots=$([ "${{ github.event_name }}" = workflow_dispatch ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          echo "$files"
+          has() { if echo "$files" | grep -qE "$1"; then echo true; else echo false; fi; }
+          {
+            echo "changelog=$(has '^(CHANGELOG\.md|scripts/(readme_changelog|appdata_release)\.py|\.github/workflows/update-repo-files\.yml)$')"
+            echo "template=$(has '^(Template\.ods|scripts/template-(to-readme|print-range)\.py|\.github/workflows/update-repo-files\.yml)$')"
+            echo "screenshots=false"
+          } >> "$GITHUB_OUTPUT"
+
+  readme:
+    needs: changes
+    if: needs.changes.outputs.changelog == 'true' || needs.changes.outputs.template == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Update README changelog and appdata
+        if: needs.changes.outputs.changelog == 'true'
+        run: |
+          python3 scripts/readme_changelog.py
+          python3 scripts/appdata_release.py
+
+      - name: Install LibreOffice
+        if: needs.changes.outputs.template == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-draw fonts-ubuntu fonts-noto-color-emoji imagemagick
+
+      - name: Export Template.ods to CSV
+        if: needs.changes.outputs.template == 'true'
+        run: |
+          PROFILE="$RUNNER_TEMP/lo-profile"
+          mkdir -p "$PROFILE/user"
+          cat > "$PROFILE/user/registrymodifications.xcu" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="ODFRecalcMode" oor:op="fuse"><value>0</value></prop></item>
+          </oor:items>
+          EOF
+          soffice -env:UserInstallation="file://$PROFILE" --headless \
+            --convert-to 'csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,true' \
+            --outdir "$RUNNER_TEMP" Template.ods
+          test -s "$RUNNER_TEMP/Template.csv"
+
+      - name: Update README template table
+        if: needs.changes.outputs.template == 'true'
+        run: python3 scripts/template-to-readme.py "$RUNNER_TEMP/Template.csv" Template.ods README.md
+
+      - name: Render Template.ods to PNG
+        if: needs.changes.outputs.template == 'true'
+        run: |
+          PROFILE="$RUNNER_TEMP/lo-profile-png"
+          mkdir -p "$PROFILE/user"
+          cat > "$PROFILE/user/registrymodifications.xcu" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="ODFRecalcMode" oor:op="fuse"><value>0</value></prop></item>
+          <item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>en-GB</value></prop></item>
+          </oor:items>
+          EOF
+          python3 scripts/template-print-range.py Template.ods "$RUNNER_TEMP/Spreadsheet.ods"
+          soffice -env:UserInstallation="file://$PROFILE" --headless \
+            --convert-to png --outdir "$RUNNER_TEMP" "$RUNNER_TEMP/Spreadsheet.ods"
+          convert "$RUNNER_TEMP/Spreadsheet.png" -background white -alpha remove -alpha off \
+            -fuzz 2% -trim +repage -strip -define png:exclude-chunks=date,time \
+            images/plutoPriceUpdaterSpreadsheet.png
+
+      - name: Upload changed files
+        uses: actions/upload-artifact@v7
+        with:
+          name: readme
+          path: |
+            README.md
+            packaging/flatpak/io.github.professorshroom.PlutoPriceUpdater.appdata.xml
+            images/template/
+            images/plutoPriceUpdaterSpreadsheet.png
+          if-no-files-found: error
+
+  screenshots:
+    needs: changes
+    if: needs.changes.outputs.screenshots == 'true'
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check for beta build
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's/.*<InformationalVersion>\([^<]*\)<\/InformationalVersion>.*/\1/p' src/Avalonia/PlutoPrice-Updater.App.csproj)
+          echo "Version: $version"
+          if [[ "$version" =~ b[0-9]+$ ]]; then
+            echo "Beta build - skipping screenshots."
+            echo "beta=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "beta=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup .NET 10
+        if: steps.version.outputs.beta != 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Render screenshots
+        if: steps.version.outputs.beta != 'true'
+        run: dotnet run --project tools/Screenshot/Screenshot.csproj --configuration Debug -- images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png Template.ods images/plutoPriceUpdaterAddCard.png
+
+      - name: Upload screenshots
+        if: steps.version.outputs.beta != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: |
+            images/plutoPriceUpdater.png
+            images/plutoPriceUpdaterCollection.png
+            images/plutoPriceUpdaterAddCard.png
+          if-no-files-found: error
+
+  commit:
+    needs: [readme, screenshots]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && (needs.readme.result == 'success' || needs.screenshots.result == 'success') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create app token
+        id: appToken
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.appToken.outputs.token }}
+
+      - name: Download changed files
+        uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/changed
+
+      - name: Commit everything in one go
+        env:
+          GH_TOKEN: ${{ steps.appToken.outputs.token }}
+          CHANGED: ${{ runner.temp }}/changed
+        run: |
+          parts=()
+          if [ -d "$CHANGED/readme" ]; then
+            cp -a "$CHANGED/readme/." .
+            git add -A README.md packaging/flatpak images/template images/plutoPriceUpdaterSpreadsheet.png
+            git diff --cached --quiet || parts+=("README")
+          fi
+          if [ -d "$CHANGED/screenshots" ]; then
+            cp -a "$CHANGED/screenshots/." images/
+            before=$(git diff --cached --name-only | wc -l)
+            git add images/plutoPriceUpdater.png images/plutoPriceUpdaterCollection.png images/plutoPriceUpdaterAddCard.png
+            [ "$(git diff --cached --name-only | wc -l)" -gt "$before" ] && parts+=("screenshots")
+          fi
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          message="Update $(IFS=,; echo "${parts[*]}" | sed 's/,/ and /')"
+          slug="${{ steps.appToken.outputs.app-slug }}"
+          botId="$(gh api "/users/${slug}[bot]" --jq .id)"
+          git config user.name "${slug}[bot]"
+          git config user.email "${botId}+${slug}[bot]@users.noreply.github.com"
+          git commit -m "$message"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && break
+            [ "$attempt" -lt 5 ] || exit 1
+            sleep 5
+          done

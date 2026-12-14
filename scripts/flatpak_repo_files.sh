@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright © Charlie Howard 2025-2026 All rights reserved
+
 set -euo pipefail
 
 if [ $# -ne 3 ]; then
@@ -14,6 +16,7 @@ HOMEPAGE="https://professorshroom.com/projects/PlutoPrice_Updater/"
 FLATHUB="https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 mkdir -p "$SITE"
+cp "$(dirname "$0")/../packaging/flatpak/app-icon-256.png" "$SITE/icon.png"
 
 cat > "$SITE/PlutoPriceUpdater.flatpakrepo" <<EOF
 [Flatpak Repo]
@@ -21,6 +24,7 @@ Title=PlutoPrice Updater
 Url=${URL}repo/
 Homepage=$HOMEPAGE
 Comment=Track card collection prices in a spreadsheet
+Icon=${URL}icon.png
 GPGKey=$KEY
 EOF
 
@@ -32,6 +36,8 @@ Title=PlutoPrice Updater
 Url=${URL}repo/
 SuggestRemoteName=plutopriceupdater
 Homepage=$HOMEPAGE
+Comment=Track card collection prices in a spreadsheet
+Icon=${URL}icon.png
 RuntimeRepo=$FLATHUB
 IsRuntime=false
 GPGKey=$KEY
@@ -45,6 +51,8 @@ Title=PlutoPrice Updater (beta)
 Url=${URL}repo/
 SuggestRemoteName=plutopriceupdater
 Homepage=$HOMEPAGE
+Comment=Track card collection prices in a spreadsheet
+Icon=${URL}icon.png
 RuntimeRepo=$FLATHUB
 IsRuntime=false
 GPGKey=$KEY

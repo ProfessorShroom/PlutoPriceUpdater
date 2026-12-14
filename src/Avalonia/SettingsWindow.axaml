@@ -1,3 +1,4 @@
+<!-- Copyright © Charlie Howard 2025-2026 All rights reserved -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PlutoPrice_Updater.SettingsWindow"
@@ -159,6 +160,7 @@
         <Border x:Name="UpdatesCard" Classes="card">
           <StackPanel Spacing="6">
             <TextBlock Classes="section" Text="Updates" />
+            <TextBlock x:Name="ChannelText" IsVisible="False" Margin="0,-4,0,4" />
             <CheckBox x:Name="BetaCheck" Content="Get beta versions" />
             <TextBlock x:Name="BetaHint" Classes="hint" />
           </StackPanel>

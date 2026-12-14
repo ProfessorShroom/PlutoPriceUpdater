@@ -76,7 +76,6 @@ namespace PlutoPrice_Updater
                 _ = Collection.LoadAsync(lastFile);
         }
 
-        // The informational version keeps a beta suffix ("5.2.0.0b1") that the numeric assembly version can't hold.
         private static string DisplayVersion
         {
             get
@@ -210,7 +209,6 @@ namespace PlutoPrice_Updater
         {
             if (_update is null)
             {
-                // The website's changelog only lists full releases, so a beta opens the beta changelog.
                 bool isBeta = UpdateChecker.TryParse(DisplayVersion, out _, out var beta) && beta is not null;
                 OpenUrl(isBeta
                     ? "https://github.com/ProfessorShroom/PlutoPriceUpdater/blob/main/CHANGELOG-BETA.md"

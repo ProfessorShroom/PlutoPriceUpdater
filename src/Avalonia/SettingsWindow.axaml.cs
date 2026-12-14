@@ -51,6 +51,13 @@ namespace PlutoPrice_Updater
             RetriesBox.Value = Math.Clamp(config.MaxRetries, 0, 10);
             RetryDelayBox.Value = (decimal)Math.Clamp(config.RetryDelaySeconds, 0, 60);
 
+            if (UpdateInstaller.IsFlatpak)
+            {
+                ChannelText.Text = UpdateInstaller.FlatpakBranch == "beta"
+                    ? "This copy is on the beta channel."
+                    : "This copy is on the full-release channel.";
+                ChannelText.IsVisible = true;
+            }
             BetaCheck.IsEnabled = UpdateInstaller.CanCheck;
             BetaCheck.IsChecked = UpdateInstaller.CanCheck && UpdateChecker.WantsBetas(config);
             BetaHint.Text = UpdateInstaller.CanCheck
@@ -64,9 +71,8 @@ namespace PlutoPrice_Updater
         private static string BetaText()
         {
             string what = "Betas are early versions of the next release, to try new features before everyone else. With this on, you're offered each new beta and each full release, whichever is newer. With it off, you're only offered full releases; if you're on a beta, you stay on it until the next full release comes out.";
-            string channel = UpdateInstaller.FlatpakBranch == "beta" ? "beta" : "full-release";
             return UpdateInstaller.IsFlatpak
-                ? $"This copy is on the {channel} channel. " + what + " On Linux, turning this on moves the app to the beta channel of its Flatpak repository straight away (it closes and reopens), and from then on flatpak update, GNOME Software and Discover give you betas too. Turning it off moves it back to full releases at the next full release."
+                ? what + " On Linux, turning this on moves the app to the beta channel of its Flatpak repository straight away (it closes and reopens), and from then on flatpak update, GNOME Software and Discover give you betas too. Turning it off moves it back to full releases at the next full release."
                 : what;
         }
 

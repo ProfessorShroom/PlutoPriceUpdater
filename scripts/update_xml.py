@@ -1,11 +1,11 @@
+# Copyright © Charlie Howard 2025-2026 All rights reserved
+
 import re
 import sys
 
 CSPROJ = "src/Avalonia/PlutoPrice-Updater.App.csproj"
 REPO = "https://github.com/ProfessorShroom/PlutoPriceUpdater"
 
-# Full releases go in update.xml, which every copy reads. Betas go in update-beta.xml, which only betas read.
-# A beta's links name its tag, because releases/latest never points at a prerelease.
 RELEASE_FILE = "update.xml"
 BETA_FILE = "update-beta.xml"
 
@@ -59,7 +59,6 @@ def parse(version):
 
 
 def rank(parsed):
-    # A full release is newer than any beta of the same version.
     numbers, beta = parsed
     return numbers, float("inf") if beta is None else beta
 

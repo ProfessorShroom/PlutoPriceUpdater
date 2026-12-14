@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright © Charlie Howard 2025-2026 All rights reserved
+
 set -euo pipefail
 
 rid="${1:?usage: build-app.sh <osx-arm64|osx-x64> [output-dir]}"

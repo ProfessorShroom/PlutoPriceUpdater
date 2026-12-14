@@ -1,3 +1,4 @@
+<!-- Copyright © Charlie Howard 2025-2026 All rights reserved -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PlutoPrice_Updater"
@@ -54,10 +55,14 @@
       <Setter Property="Width" Value="190" />
       <Setter Property="ClipToBounds" Value="True" />
       <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.tileOutline">
+      <Setter Property="CornerRadius" Value="6" />
       <Setter Property="BorderThickness" Value="2" />
       <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
-    <Style Selector="Border.tile.selected">
+    <Style Selector="Border.tileOutline.selected">
       <Setter Property="BorderBrush" Value="#D0D0D0" />
     </Style>
     <Style Selector="Border.tile:pointerover">
@@ -194,7 +199,7 @@
         <ToggleButton x:Name="ShowUpgrade" Classes="chip" IsChecked="True" Margin="0,0,8,4"
                       ToolTip.Tip="Cards you own but want a better copy of (Unlimited, PSA1-PSA8)">
           <StackPanel Orientation="Horizontal" Spacing="7">
-            <Ellipse Width="9" Height="9" Fill="#0070C0" VerticalAlignment="Center" />
+            <Ellipse Width="9" Height="9" Fill="#1F4FE0" VerticalAlignment="Center" />
             <TextBlock x:Name="UpgradeChipText" Text="Needs upgrade" VerticalAlignment="Center" />
           </StackPanel>
         </ToggleButton>
@@ -269,9 +274,10 @@
 
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="local:CardTile">
-              <Border Classes="tile" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Tooltip}">
+              <Border Classes="tile" ToolTip.Tip="{Binding Tooltip}">
+                <Panel>
                 <DockPanel>
-                  <Border DockPanel.Dock="Top" Height="4" CornerRadius="4,4,0,0" Background="{Binding StatusBrush}" />
+                  <Border DockPanel.Dock="Top" Height="5" Background="{Binding StatusBrush}" />
 
                   <StackPanel Margin="10,10,10,12" Spacing="2">
                     <Border Height="210" Background="{DynamicResource ImageWellBg}" CornerRadius="4" Margin="0,0,0,8">
@@ -308,6 +314,8 @@
                                IsVisible="{Binding HasBought}" />
                   </StackPanel>
                 </DockPanel>
+                <Border Classes="tileOutline" Classes.selected="{Binding IsSelected}" />
+                </Panel>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

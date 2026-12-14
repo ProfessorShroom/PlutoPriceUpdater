@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.5.0.0
 
 ### Added
 - A Settings window (**⚙ Settings**, top right) with every setting in one place: currency, price source, Cardmarket price, default game and card pictures, the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep and download retries. Some of these could only be changed in the config file before.
@@ -13,7 +13,14 @@
 - The `PlutoPriceUpdater.flatpak` file on each release connects to the repository when installed, so copies installed from it get updates too. It also adds Flathub for the runtime if it's missing.
 - Linux betas have their own channel in the Flatpak repository. Install the beta from [`PlutoPriceUpdater-beta.flatpakref`](https://plutopriceupdaterflatpak.professorshroom.com/PlutoPriceUpdater-beta.flatpakref) or with the install script's `--beta` option. Whether a copy follows betas or full releases is the Get beta versions setting: turning it on moves the app to the beta channel straight away, and turning it off moves it back to full releases at the next full release.
 - The Flatpak asks for permission to run Flatpak commands on your computer (`org.freedesktop.Flatpak`), which it needs to update itself.
+- On Linux, the Updates section of Settings says which channel of the Flatpak repository the app is on: beta or full-release.
+- GNOME Software and Discover show PlutoPrice Updater's icon when you open the install link.
+- "Needs upgrade" cards on the Collection tab use a stronger blue, so they stand out against the light theme's blue background.
+- The README, appdata and screenshot updates after each push are now one workflow making one commit, instead of three workflows making a commit each.
 - Removed `scripts/build-flatpak-local.sh`, which did the same as `scripts/build-flatpak.sh`. Local and release Flatpak builds now use the same manifest, with the 26.08 runtime.
+
+### Fixed
+- The coloured bar at the top of each card on the Collection tab now fits the card's rounded corners, instead of sitting slightly inside them.
 
 ## 5.4.2.2
 

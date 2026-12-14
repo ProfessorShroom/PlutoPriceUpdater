@@ -37,7 +37,7 @@ namespace PlutoPrice_Updater
         }
 
         private static readonly IBrush OwnedBrush = new ImmutableSolidColorBrush(Color.Parse("#00B050"));
-        private static readonly IBrush UpgradeBrush = new ImmutableSolidColorBrush(Color.Parse("#0070C0"));
+        private static readonly IBrush UpgradeBrush = new ImmutableSolidColorBrush(Color.Parse("#1F4FE0"));
         private static readonly IBrush NotOwnedBrush = new ImmutableSolidColorBrush(Color.Parse("#C00000"));
         private static readonly IBrush GradedBrush = new ImmutableSolidColorBrush(Color.Parse("#7030A0"));
         private static readonly IBrush WhiteBrush = new ImmutableSolidColorBrush(Colors.White);

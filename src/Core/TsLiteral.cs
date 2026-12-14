@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
+// Copyright © Charlie Howard 2025-2026 All rights reserved
+
 namespace PlutoPrice_Updater.Core
 {
     internal sealed class TsLiteral

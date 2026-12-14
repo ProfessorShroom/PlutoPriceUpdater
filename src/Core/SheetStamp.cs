@@ -1,6 +1,8 @@
 using System;
 using System.Reflection;
 
+// Copyright © Charlie Howard 2025-2026 All rights reserved
+
 namespace PlutoPrice_Updater.Core
 {
     public static class AppVersion

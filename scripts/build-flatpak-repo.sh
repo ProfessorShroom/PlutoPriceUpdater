@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright © Charlie Howard 2025-2026 All rights reserved
+
 set -euo pipefail
 
 if [ $# -ne 4 ]; then
