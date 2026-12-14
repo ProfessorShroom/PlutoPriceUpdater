@@ -1,9 +1,14 @@
 # Changelog
 
+## 5.4.2.2
+
+### Fixed
+- Fixed permissions issue with macOS releases.
+
 ## 5.4.2.1
 
 ### Changed
-- Workflow changes, now uses ProfessorShroom[bot]
+- Workflow changes, now uses [ProfessorShroom[bot]](https://github.com/apps/professorshroom).
 
 ## 5.4.2.0
 
