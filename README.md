@@ -67,7 +67,7 @@ This is the template, with its example cards:
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,974.88 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £326.25 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.0.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.1.0 |
 
 <!-- template-table:end -->
 
@@ -298,6 +298,17 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
+**Version 5.7.1.0**
+
+- **_5.7.1.0_** You can now set a card's **Price Override** from the Collection tab: click the card, type a price in **Price override** and press **Save**. **Remove override** clears it and gets the market price again straight away. Before, you had to edit the spreadsheet yourself. The spreadsheet needs a Price Override column.
+- **_5.7.1.0_** **Update prices** button on the Collection tab, which updates the spreadsheet you have open without switching tabs. The Update Prices tab is still there for updating several files, changing currency and reading the log.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.7.0.0**
 
 - **_5.7.0.0_** **Fill in past prices** in the Price history window adds a price from the start of each month for the last year, so you don't have to wait for the chart to build up. It covers the spreadsheet you have open plus your favourite and recent ones, and never changes a day you already have.
@@ -305,12 +316,6 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
   - Past prices are TCGplayer's market prices, so if you use Cardmarket prices the line can jump where the two meet. Cards that can't be matched to TCGplayer or have a **Price Override** don't get past prices, and neither do months when a card had no recent sales.
   - The collection value is for the cards you own now. Any without a past price count at today's price.
 - **_5.7.0.0_** The star on **Favourite Collection** and the favourites bar is now drawn by the app instead of using a symbol from your system's fonts, so it looks the same on Windows, macOS and Linux.
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.6.1.0**
 
