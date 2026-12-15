@@ -26,7 +26,7 @@ namespace PlutoPrice_Updater.Tools.Screenshot
             AppBuilder.Configure<App>()
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-                .WithInterFont()
+                .WithUbuntuFont()
                 .SetupWithoutStarting();
 
             var window = new MainWindow();

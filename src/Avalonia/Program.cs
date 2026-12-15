@@ -104,6 +104,7 @@ namespace PlutoPrice_Updater
         {
             var builder = AppBuilder.Configure<App>()
                 .UsePlatformDetect()
+                .WithUbuntuFont()
                 .LogToTrace();
 
             if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is not null)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.6.1.0
+
+### Changed
+- The app now uses the Ubuntu font on Windows, macOS and Linux, so it looks the same everywhere. Before, it used whatever font your system had.
+
+### Fixed
+- Cards on the Collection tab are slightly wider, so the **eBay** button no longer touches the edge of the card in the Linux Flatpak.
+
 ## 5.6.0.0
 
 ### Added

@@ -289,6 +289,8 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 **Other files next to the config file:** `cards.db` (the card database), `history.db` (your price history), `tcgplayer-map.json` (remembered TCGplayer matches), `ImageCache` (downloaded card pictures, so each is only downloaded once) and `TcgCache`.
 
+**Font.** The app includes the Ubuntu and Ubuntu Mono fonts, Copyright 2011 Canonical Ltd, under the [Ubuntu Font Licence 1.0](src/Avalonia/Assets/Fonts/UFL.txt).
+
 </details>
 
 
