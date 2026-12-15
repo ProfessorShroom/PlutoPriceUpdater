@@ -32,6 +32,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.7.4.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>A ✕ button in the Collection tab's search box and the + Add card search box clears the search in one click. It shows whenever there's something typed in.</li>
+          <li>Each card's price and its TCGplayer, Cardmarket and eBay buttons are now centred on the Collection tab.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.7.3.0" date="2026-12-15">
       <description>
         <ul>

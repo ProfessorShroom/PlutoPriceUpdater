@@ -67,7 +67,7 @@ This is the template, with its example cards:
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,985.39 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £327.47 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.3.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.4.0 |
 
 <!-- template-table:end -->
 
@@ -298,15 +298,20 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.7.3.0**
+**Version 5.7.4.0**
 
-- **_5.7.3.0_** **Price history** is now saved next to each spreadsheet, as `<file>.history.db`, instead of in the app's settings folder. If your spreadsheet is in Nextcloud, OneDrive, Dropbox or similar, its price history now syncs to your other devices along with it. Your existing history is moved over the first time you open or update each spreadsheet. Move or rename the history file along with its spreadsheet to keep it.
+- **_5.7.4.0_** A **✕** button in the Collection tab's search box and the **+ Add card** search box clears the search in one click. It shows whenever there's something typed in.
+- **_5.7.4.0_** Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are now centred on the Collection tab.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.7.3.0**
+
+- **_5.7.3.0_** **Price history** is now saved next to each spreadsheet, as `<file>.history.db`, instead of in the app's settings folder. If your spreadsheet is in Nextcloud, OneDrive, Dropbox or similar, its price history now syncs to your other devices along with it. Your existing history is moved over the first time you open or update each spreadsheet. Move or rename the history file along with its spreadsheet to keep it.
 
 **Version 5.7.2.0**
 
