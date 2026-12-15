@@ -56,8 +56,8 @@ jobs:
               echo "Beta tag: nothing to do."
               printf 'changelog=false\ntemplate=false\nscreenshots=false\nprices=false\n' >> "$GITHUB_OUTPUT"
             else
-              echo "Release tag: template prices, README table and screenshots."
-              printf 'changelog=false\ntemplate=true\nscreenshots=true\nprices=true\n' >> "$GITHUB_OUTPUT"
+              echo "Release tag: running everything."
+              printf 'changelog=true\ntemplate=true\nscreenshots=true\nprices=true\n' >> "$GITHUB_OUTPUT"
             fi
             exit 0
           fi
@@ -66,6 +66,13 @@ jobs:
             printf 'changelog=true\ntemplate=true\n' >> "$GITHUB_OUTPUT"
             manual=$([ "${{ github.event_name }}" = workflow_dispatch ] && echo true || echo false)
             printf 'screenshots=%s\nprices=%s\n' "$manual" "$manual" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version() { git show "$1:src/Avalonia/PlutoPrice-Updater.App.csproj" | sed -n 's/.*<InformationalVersion>\([^<]*\)<.*/\1/p'; }
+          new=$(version "$GITHUB_SHA")
+          if [ "$new" != "$(version "$BEFORE")" ] && ! [[ "$new" =~ b[0-9]+$ ]]; then
+            echo "Version changed to $new: leaving everything to the v$new tag."
+            printf 'changelog=false\ntemplate=false\nscreenshots=false\nprices=false\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
