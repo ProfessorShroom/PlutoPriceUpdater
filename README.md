@@ -59,15 +59,15 @@ This is the template, with its example cards:
 
 | Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Override (£) | Price Updated | Price Source | Cardmarket ID | TCGplayer ID | Rarity | Edition Wanted | Own? | Edition Owned | Condition | Bought For (£) | Collection Value (£) | Remaining Cards |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £2,315.29 |  | 2026-12-14 | TCGPlayer (1st Edition, lowest listing) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £10,134.26 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £653.69 |  | 2026-12-14 | TCGPlayer (1st Edition) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £308.70 |  | 2026-12-14 | TCGPlayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £61,741.22 |  | 2026-12-14 | TCGPlayer (1st Edition Holofoil, lowest listing) | 660224 | 106999 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £559.93 |  | 2026-12-14 | TCGPlayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £61,741.22 | 7 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,972.52 |  | 2026-12-14 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £324.13 |  | 2026-12-14 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £2,330.42 |  | 2026-12-15 | TCGPlayer (1st Edition, lowest listing) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £10,159.69 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £657.96 |  | 2026-12-15 | TCGPlayer (1st Edition) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £310.72 |  | 2026-12-15 | TCGPlayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £62,144.69 |  | 2026-12-15 | TCGPlayer (1st Edition Holofoil, lowest listing) | 660224 | 106999 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £559.46 |  | 2026-12-15 | TCGPlayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £62,144.69 | 7 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,974.88 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £326.25 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.4.2.1 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.5.0.1 |
 
 <!-- template-table:end -->
 
@@ -296,6 +296,29 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
+**Version 5.6.0.0**
+
+- **_5.6.0.0_** Shop links on the Collection tab: cards you don't own have **TCGplayer**, **Cardmarket** and **eBay** buttons that open that card in your browser. TCGplayer and Cardmarket go straight to the card if the spreadsheet has its ID, and search for it if not. eBay is ebay.co.uk, ebay.com or ebay.de, going by the spreadsheet's currency, and searches for Pokémon cards by name and printed number ("Pokemon Charizard 4/102"), Magic cards by name and set, and Yu-Gi-Oh! cards by set code. It adds what tells your version apart from others with the same number, such as 1st Edition, Reverse, Shadowless, a Poké Ball pattern or the Yu-Gi-Oh! rarity, and leaves out reprints that reuse the number, such as Celebrations, World Championship decks, jumbo cards and the Yu-Gi-Oh! 25th Anniversary sets. You can turn them off in Settings.
+- **_5.6.0.0_** Price history: every price update now saves each card's price and your collection's value. Press **Price history** on the Collection tab to see them on a chart, with the biggest risers and fallers, over the last 30 days, 90 days, year or all time. Click a card to chart its price. It starts from your first update with this version, and the chart appears once you've updated on two different days.
+- **_5.6.0.0_** The command line now finishes with exit code 1 if any spreadsheet wasn't updated, so a scheduled run can tell. Before, it always finished with 0.
+- **_5.6.0.0_** Updating checks for cards whose Cardmarket ID and TCGplayer ID are for two different versions, where both have been checked by hand in the card database, and corrects the wrong one along with the price and picture. The log says which rows changed, so you can check they match the cards you have.
+- **_5.6.0.0_** Cards added from the Shadowless Base Set have "(Shadowless)" in their rarity, like "(Reverse Holo)". 1st Edition cards don't, as they're all Shadowless.
+- **_5.6.0.0_** Automatic tests for reading and updating spreadsheets, which run on every change.
+- **_5.6.0.0_** Updating in another currency now changes the whole spreadsheet to it. Bought For, Price Override and cards with no new price are converted at today's exchange rate, and the headings, summary cells and cell formats change to the new symbol. It goes by the currency in the headings, so if yours say (£) but the amounts are really in dollars, correct the headings before updating.
+- **_5.6.0.0_** The command line keeps each spreadsheet in the currency its Card Price heading says, unless you pick one with `/c`. Before, it always used pounds. `/c` also accepts GBP, EUR and USD now.
+- **_5.6.0.0_** Updating prices is refused while the spreadsheet is open in LibreOffice or Excel, the same as saving from the Collection tab. Before, it wrote to the file anyway, and the two copies could overwrite each other.
+- **_5.6.0.0_** If one spreadsheet can't be updated, the rest of the batch still is. The log says which ones weren't and why.
+- **_5.6.0.0_** Adding a card prices it in the currency the spreadsheet already uses, whatever currency is selected.
+- **_5.6.0.0_** Changes saved while prices were updating, such as Bought For or an added card, were lost when the update finished. Now the prices are written into the latest version of the spreadsheet. Cards you change or remove in a way that affects their price are left alone, and the log tells you to update again.
+- **_5.6.0.0_** Updating in another currency left the old symbol in the headings, so dollar prices showed as pounds.
+- **_5.6.0.0_** Magnificent Mavens' two Pharaoh's Rares were the wrong way round for 15 of the 18 cards, giving each the other's TCGplayer price and picture. V.1 is the Ultra Pharaoh's Rare (gold name) and V.2 is the Secret Pharaoh's Rare (white name). All 18 are now set by hand in the card database instead of guessed from prices. The next update also corrects spreadsheets that already have them the wrong way round (see below).
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.5.0.1 / 5.5.0.0**
 
 - **_5.5.0.1_** The Linux Flatpak now comes from the ProfessorShroom Flatpak repository at [flatpak.professorshroom.com](https://flatpak.professorshroom.com/), which will hold all of ProfessorShroom's Linux apps. The old address has closed: if you installed the Flatpak with 5.5.0.0, run the install script once (see the README) to move over and update.
@@ -313,12 +336,6 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 - **_5.5.0.0_** The README, appdata and screenshot updates after each push are now one workflow making one commit, instead of three workflows making a commit each.
 - **_5.5.0.0_** Removed `scripts/build-flatpak-local.sh`, which did the same as `scripts/build-flatpak.sh`. Local and release Flatpak builds now use the same manifest, with the 26.08 runtime.
 - **_5.5.0.0_** The coloured bar at the top of each card on the Collection tab now fits the card's rounded corners, instead of sitting slightly inside them.
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.4.2.2 / 5.4.2.1 / 5.4.2.0**
 
