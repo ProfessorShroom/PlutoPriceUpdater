@@ -1,0 +1,67 @@
+name: Update update.xml
+
+on:
+  workflow_call:
+    inputs:
+      mac:
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create app token
+        id: appToken
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.appToken.outputs.token }}
+
+      - name: Switch to main, keeping the tagged project file
+        run: |
+          git checkout -B main origin/main
+          git checkout "$GITHUB_SHA" -- src/Avalonia/PlutoPrice-Updater.App.csproj
+          git reset -q
+
+      - name: Update update.xml or update-beta.xml
+        env:
+          MAC: ${{ inputs.mac }}
+        run: |
+          if [ "$MAC" = "true" ]; then
+            python3 scripts/update_xml.py "$GITHUB_REF_NAME" --mac
+          else
+            python3 scripts/update_xml.py "$GITHUB_REF_NAME"
+          fi
+
+      - name: Commit update.xml or update-beta.xml
+        env:
+          GH_TOKEN: ${{ steps.appToken.outputs.token }}
+        run: |
+          git checkout -- src/Avalonia/PlutoPrice-Updater.App.csproj
+          case "$GITHUB_REF_NAME" in *b*) FILE=update-beta.xml ;; *) FILE=update.xml ;; esac
+          git add "$FILE"
+          if git diff --cached --quiet; then
+            echo "$FILE unchanged."
+            exit 0
+          fi
+          slug="${{ steps.appToken.outputs.app-slug }}"
+          botId="$(gh api "/users/${slug}[bot]" --jq .id)"
+          git config user.name "${slug}[bot]"
+          git config user.email "${botId}+${slug}[bot]@users.noreply.github.com"
+          git commit -m "${{ inputs.mac && 'Add Mac downloads to' || 'Update' }} $FILE ${{ inputs.mac && 'for' || 'to' }} ${GITHUB_REF_NAME#v}"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push origin main && break
+            [ "$attempt" -lt 5 ] || exit 1
+            sleep 5
+          done

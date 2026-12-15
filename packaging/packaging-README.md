@@ -46,7 +46,7 @@ Signing:
 
 ### Updating
 
-`update.xml` has `<macArm64Url>` and `<macX64Url>`. `scripts/update_xml.py --mac` writes them, and the release workflow only passes `--mac` when the macOS build succeeded, so a failed Mac build never points Macs at a missing file. Windows copies ignore them.
+`update.xml` has `<macArm64Url>` and `<macX64Url>`. A release sets `update.xml` to the new version as soon as the Windows build is uploaded, without the Mac links, so waiting for a Mac runner doesn't hold up Windows. Once the macOS build succeeds, a second job runs `scripts/update_xml.py --mac` to add them, so a slow or failed Mac build never points Macs at a missing file. Until then, the version link on a Mac opens the releases page. If the Mac job is cancelled or fails, re-run the failed jobs from the Actions tab and the links are added afterwards. Windows copies ignore them.
 
 A copy running from inside a `.app` checks for updates like the Windows installer does. Clicking the version link downloads the zip for the Mac's architecture into a hidden folder next to the app, unpacks it with `ditto`, checks it with `codesign --verify --deep --strict`, then starts a small shell script and quits. The script waits for the app to exit, swaps the new app in (putting the old one back if the move fails), and reopens it. Files the app downloads itself don't get the quarantine flag, so updates don't trigger Gatekeeper. If the app's folder isn't writable, it says so and the link opens the download instead. The crash log goes to the config folder on a Mac, because writing inside the `.app` would break its signature.
 
