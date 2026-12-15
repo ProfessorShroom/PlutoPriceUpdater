@@ -298,17 +298,21 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.7.2.0**
+**Version 5.7.3.0**
 
-- **_5.7.2.0_** **Use Cardmarket price** tick box for each card on the Collection tab, for cards TCGplayer prices wrongly. Click the card, tick it and press **Save**: that card is then always priced from Cardmarket, using the Cardmarket price chosen in Settings, while the rest stay as they are. Untick it to go back. It's saved as `Cardmarket only` in the Price Source column, so you can also type that in yourself.
-- **_5.7.2.0_** **Fill in past prices** now gets past prices for cards added, or whose **Price Override** was removed, after you last used it. Before, it said there was nothing to fill in because those months already had prices for your other cards. The first time you press it after updating, it downloads the last year again.
-- **_5.7.2.0_** Setting or removing a **Price Override** on the Collection tab now also changes that card's price in today's price history, if you've already updated prices today. Before, the chart kept the old price until the next full update.
+- **_5.7.3.0_** **Price history** is now saved next to each spreadsheet, as `<file>.history.db`, instead of in the app's settings folder. If your spreadsheet is in Nextcloud, OneDrive, Dropbox or similar, its price history now syncs to your other devices along with it. Your existing history is moved over the first time you open or update each spreadsheet. Move or rename the history file along with its spreadsheet to keep it.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.7.2.0**
+
+- **_5.7.2.0_** **Use Cardmarket price** tick box for each card on the Collection tab, for cards TCGplayer prices wrongly. Click the card, tick it and press **Save**: that card is then always priced from Cardmarket, using the Cardmarket price chosen in Settings, while the rest stay as they are. Untick it to go back. It's saved as `Cardmarket only` in the Price Source column, so you can also type that in yourself.
+- **_5.7.2.0_** **Fill in past prices** now gets past prices for cards added, or whose **Price Override** was removed, after you last used it. Before, it said there was nothing to fill in because those months already had prices for your other cards. The first time you press it after updating, it downloads the last year again.
+- **_5.7.2.0_** Setting or removing a **Price Override** on the Collection tab now also changes that card's price in today's price history, if you've already updated prices today. Before, the chart kept the old price until the next full update.
 
 **Version 5.7.1.0**
 
