@@ -32,6 +32,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.6.1.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>The app now uses the Ubuntu font on Windows, macOS and Linux, so it looks the same everywhere. Before, it used whatever font your system had.</li>
+          <li>Cards on the Collection tab are slightly wider, so the eBay button no longer touches the edge of the card in the Linux Flatpak.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.6.0.0" date="2026-12-15">
       <description>
         <ul>

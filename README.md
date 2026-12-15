@@ -298,6 +298,17 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
+**Version 5.6.1.0**
+
+- **_5.6.1.0_** The app now uses the Ubuntu font on Windows, macOS and Linux, so it looks the same everywhere. Before, it used whatever font your system had.
+- **_5.6.1.0_** Cards on the Collection tab are slightly wider, so the **eBay** button no longer touches the edge of the card in the Linux Flatpak.
+
+
+#### Older Updates
+
+<details markdown="1">
+<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
 **Version 5.6.0.0**
 
 - **_5.6.0.0_** Shop links on the Collection tab: cards you don't own have **TCGplayer**, **Cardmarket** and **eBay** buttons that open that card in your browser. TCGplayer and Cardmarket go straight to the card if the spreadsheet has its ID, and search for it if not. eBay is ebay.co.uk, ebay.com or ebay.de, going by the spreadsheet's currency, and searches for Pokémon cards by name and printed number ("Pokemon Charizard 4/102"), Magic cards by name and set, and Yu-Gi-Oh! cards by set code. It adds what tells your version apart from others with the same number, such as 1st Edition, Reverse, Shadowless, a Poké Ball pattern or the Yu-Gi-Oh! rarity, and leaves out reprints that reuse the number, such as Celebrations, World Championship decks, jumbo cards and the Yu-Gi-Oh! 25th Anniversary sets. You can turn them off in Settings.
@@ -314,12 +325,6 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 - **_5.6.0.0_** Changes saved while prices were updating, such as Bought For or an added card, were lost when the update finished. Now the prices are written into the latest version of the spreadsheet. Cards you change or remove in a way that affects their price are left alone, and the log tells you to update again.
 - **_5.6.0.0_** Updating in another currency left the old symbol in the headings, so dollar prices showed as pounds.
 - **_5.6.0.0_** Magnificent Mavens' two Pharaoh's Rares were the wrong way round for 15 of the 18 cards, giving each the other's TCGplayer price and picture. V.1 is the Ultra Pharaoh's Rare (gold name) and V.2 is the Secret Pharaoh's Rare (white name). All 18 are now set by hand in the card database instead of guessed from prices. The next update also corrects spreadsheets that already have them the wrong way round (see below).
-
-
-#### Older Updates
-
-<details markdown="1">
-<summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
 
 **Version 5.5.0.1 / 5.5.0.0**
 
