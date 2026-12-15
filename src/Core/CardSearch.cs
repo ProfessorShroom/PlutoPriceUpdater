@@ -291,7 +291,7 @@ namespace PlutoPrice_Updater.Core
                 yield return printing;
         }
 
-        private static string TcgName(GameType game, string name)
+        internal static string TcgName(GameType game, string name)
         {
             foreach (var sep in game == GameType.Pokemon ? new[] { " - ", " (" } : new[] { " (" })
             {
@@ -308,6 +308,7 @@ namespace PlutoPrice_Updater.Core
             {
                 string suffix = variant.Contains("Reverse Holo", StringComparison.Ordinal) ? "Reverse Holo"
                     : variant.Contains(" stamp", StringComparison.Ordinal) ? "Stamped"
+                    : variant.Contains("Shadowless", StringComparison.Ordinal) && !variant.Contains("1st Edition", StringComparison.Ordinal) ? "Shadowless"
                     : "";
                 bool hasFirst = printings.Any(p => p.StartsWith("1st Edition", StringComparison.Ordinal));
                 string edition = variant.Contains("1st Edition", StringComparison.Ordinal) ? "1st Edition"
@@ -342,7 +343,7 @@ namespace PlutoPrice_Updater.Core
             yield return ("", "");
         }
 
-        private static string CleanName(string name)
+        internal static string CleanName(string name)
         {
             int bracket = name.IndexOf(" [", StringComparison.Ordinal);
             return bracket > 0 ? name[..bracket] : name;

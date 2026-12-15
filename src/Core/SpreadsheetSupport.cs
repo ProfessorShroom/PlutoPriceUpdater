@@ -31,6 +31,10 @@ namespace PlutoPrice_Updater.Core
         void CopyStyle(int fromRow, int fromCol, int toRow, int toCol);
         void CopyCell(int fromRow, int fromCol, int toRow, int toCol);
         void RemoveImage(int row, int col);
+        decimal? GetNumber(int row, int col);
+        void SetHeading(int row, int col, string value);
+        CurrencyMode? GetFormatCurrency(int row, int col);
+        void ChangeFormatCurrency(CurrencyMode target);
     }
 
     internal static class XlsxFormulas
@@ -58,6 +62,68 @@ namespace PlutoPrice_Updater.Core
         public bool HasFormula(int row, int col) => !string.IsNullOrEmpty(_ws.Cells[row, col].Formula);
 
         public void SetWholeNumber(int row, int col, long value) => _ws.Cells[row, col].Value = value;
+
+        public decimal? GetNumber(int row, int col) => _ws.Cells[row, col].Value switch
+        {
+            double d when Math.Abs(d) < 1e15 => (decimal)d,
+            decimal m => m,
+            int i => i,
+            long l => l,
+            _ => null
+        };
+
+        public void SetHeading(int row, int col, string value)
+        {
+            foreach (var table in _ws.Tables)
+            {
+                var range = table.Address;
+                if (table.ShowHeader && row == range.Start.Row && col >= range.Start.Column && col <= range.End.Column)
+                {
+                    var column = table.Columns[col - range.Start.Column];
+                    string old = column.Name;
+                    column.Name = value;
+                    RenameInFormulas($"[{old}]", $"[{value}]");
+                }
+            }
+            _ws.Cells[row, col].Value = value;
+        }
+
+        private void RenameInFormulas(string old, string renamed)
+        {
+            foreach (var sheet in _ws.Workbook.Worksheets)
+            {
+                if (sheet.Dimension == null)
+                    continue;
+                foreach (var cell in sheet.Cells[sheet.Dimension.Address].Where(c => c.Formula?.Contains(old, StringComparison.Ordinal) == true).ToList())
+                    cell.Formula = cell.Formula.Replace(old, renamed, StringComparison.Ordinal);
+            }
+        }
+
+        public CurrencyMode? GetFormatCurrency(int row, int col) =>
+            CurrencyHeader.FromFormat(_ws.Cells[row, col].Style.Numberformat.Format ?? "");
+
+        public void ChangeFormatCurrency(CurrencyMode target)
+        {
+            int lastRow = LastRow, lastCol = LastCol;
+            for (int c = 1; c <= lastCol; c++)
+            {
+                var formats = new string[lastRow + 1];
+                for (int r = 1; r <= lastRow; r++)
+                    formats[r] = _ws.Cells[r, c].Style.Numberformat.Format ?? "General";
+
+                string column = _ws.Column(c).Style.Numberformat.Format ?? "General";
+                string changed = CurrencyHeader.ChangeFormat(column, target);
+                if (changed != column)
+                    _ws.Column(c).Style.Numberformat.Format = changed;
+
+                for (int r = 1; r <= lastRow; r++)
+                {
+                    string wanted = CurrencyHeader.ChangeFormat(formats[r], target);
+                    if ((_ws.Cells[r, c].Style.Numberformat.Format ?? "General") != wanted)
+                        _ws.Cells[r, c].Style.Numberformat.Format = wanted;
+                }
+            }
+        }
 
         public void CopyStyle(int fromRow, int fromCol, int toRow, int toCol) =>
             _ws.Cells[toRow, toCol].StyleID = _ws.Cells[fromRow, fromCol].StyleID;
@@ -151,6 +217,7 @@ namespace PlutoPrice_Updater.Core
         private static readonly XNamespace XLink = "http://www.w3.org/1999/xlink";
         private static readonly XNamespace StyleNs = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         private static readonly XNamespace Fo = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0";
+        private static readonly XNamespace Number = "urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0";
         private static readonly XNamespace Manifest = "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0";
 
         private const string ImgRowStyle = "cmuImgRow";
@@ -296,6 +363,92 @@ namespace PlutoPrice_Updater.Core
                     new XAttribute(Fo + "clip", "rect(0cm, 0cm, 0cm, 0cm)"))));
 
             _imageStylesReady = true;
+        }
+
+        private XElement? _commonStyles;
+
+        private XElement? FindStyle(string name, bool dataStyle)
+        {
+            if (_commonStyles == null)
+            {
+                byte[]? xml = ReadEntry("styles.xml");
+                _commonStyles = xml == null ? new XElement("none") : XDocument.Load(new MemoryStream(xml), LoadOptions.PreserveWhitespace).Root!;
+            }
+            bool Matches(XElement e) => (string?)e.Attribute(StyleNs + "name") == name
+                && (dataStyle ? e.Name.Namespace == Number : e.Name == StyleNs + "style" && (string?)e.Attribute(StyleNs + "family") == "table-cell");
+            return _content.Root!.Elements(Office + "automatic-styles").Elements().FirstOrDefault(Matches)
+                ?? _commonStyles.Elements(Office + "styles").Elements().FirstOrDefault(Matches)
+                ?? _commonStyles.Elements(Office + "automatic-styles").Elements().FirstOrDefault(Matches);
+        }
+
+        private string? DataStyleName(string cellStyle)
+        {
+            string? name = cellStyle;
+            for (int i = 0; i < 20 && name != null; i++)
+            {
+                var style = FindStyle(name, dataStyle: false);
+                if ((string?)style?.Attribute(StyleNs + "data-style-name") is { } data)
+                    return data;
+                name = (string?)style?.Attribute(StyleNs + "parent-style-name");
+            }
+            return null;
+        }
+
+        private static IEnumerable<XElement> CurrencyTexts(XElement dataStyle) =>
+            dataStyle.Descendants().Where(e => e.Name == Number + "text" || e.Name == Number + "currency-symbol");
+
+        private CurrencyMode? StyleCurrency(string cellStyle)
+        {
+            if (DataStyleName(cellStyle) is not { } name || FindStyle(name, dataStyle: true) is not { } style)
+                return null;
+            var maps = style.Elements(StyleNs + "map").Select(m => FindStyle((string?)m.Attribute(StyleNs + "apply-style-name") ?? "", dataStyle: true));
+            return maps.Prepend(style).OfType<XElement>().SelectMany(CurrencyTexts)
+                .Select(e => CurrencyHeader.FromFormat(e.Value)).FirstOrDefault(c => c != null);
+        }
+
+        private static string StyleNameFor(string name, CurrencyMode target) =>
+            System.Text.RegularExpressions.Regex.Replace(name, "_(?:gbp|eur|usd)$", "") + "_" + target.ToString().ToLowerInvariant();
+
+        private string ChangeDataStyle(string name, CurrencyMode target)
+        {
+            string renamed = StyleNameFor(name, target);
+            if (FindStyle(renamed, dataStyle: true) != null || FindStyle(name, dataStyle: true) is not { } style)
+                return renamed;
+
+            var copy = new XElement(style);
+            copy.SetAttributeValue(StyleNs + "name", renamed);
+            foreach (var text in CurrencyTexts(copy))
+            {
+                text.Value = CurrencyHeader.ChangeFormat(text.Value, target);
+                text.SetAttributeValue(Number + "language", null);
+                text.SetAttributeValue(Number + "country", null);
+            }
+            foreach (var map in copy.Elements(StyleNs + "map"))
+                if ((string?)map.Attribute(StyleNs + "apply-style-name") is { } applied)
+                    map.SetAttributeValue(StyleNs + "apply-style-name", ChangeDataStyle(applied, target));
+            _content.Root!.Element(Office + "automatic-styles")!.Add(copy);
+            return renamed;
+        }
+
+        private string ChangeCellStyle(string name, CurrencyMode target)
+        {
+            if (StyleCurrency(name) is not { } now || now == target)
+                return name;
+
+            string renamed = StyleNameFor(name, target);
+            if (FindStyle(renamed, dataStyle: false) != null)
+                return renamed;
+
+            var style = FindStyle(name, dataStyle: false)!;
+            bool automatic = style.Parent?.Parent == _content.Root;
+            var copy = automatic
+                ? new XElement(style)
+                : new XElement(StyleNs + "style", new XAttribute(StyleNs + "family", "table-cell"), new XAttribute(StyleNs + "parent-style-name", name));
+            copy.SetAttributeValue(StyleNs + "name", renamed);
+            copy.SetAttributeValue(StyleNs + "data-style-name", ChangeDataStyle(DataStyleName(name)!, target));
+            EnsureImageStyles();
+            _content.Root!.Element(Office + "automatic-styles")!.Add(copy);
+            return renamed;
         }
 
         private string AddPicture(byte[] data)
@@ -558,6 +711,45 @@ namespace PlutoPrice_Updater.Core
                 cell.SetAttributeValue(Office + "value-type", null);
                 cell.SetAttributeValue(Office + "currency", null);
                 cell.SetAttributeValue(CalcExt + "value-type", null);
+            }
+
+            public decimal? GetNumber(int row, int col)
+            {
+                var cell = FindCell(row, col);
+                return (string?)cell?.Attribute(Office + "value-type") is "float" or "currency"
+                    && decimal.TryParse((string?)cell!.Attribute(Office + "value"), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                    ? value : null;
+            }
+
+            public void SetHeading(int row, int col, string value) => SetText(row, col, value);
+
+            public CurrencyMode? GetFormatCurrency(int row, int col)
+            {
+                var cell = FindCell(row, col);
+                return CurrencyHeader.Parse((string?)cell?.Attribute(Office + "currency") ?? "")
+                    ?? ((string?)cell?.Attribute(Table + "style-name") is { } style ? _wb.StyleCurrency(style) : null);
+            }
+
+            public void ChangeFormatCurrency(CurrencyMode target)
+            {
+                var changed = new Dictionary<string, string>();
+                foreach (var el in _table.Descendants().ToList())
+                {
+                    var name = el.Name == CellName || el.Name == CoveredCellName ? Table + "style-name"
+                        : el.Name == Table + "table-column" || el.Name == Table + "table-row" ? Table + "default-cell-style-name"
+                        : null;
+                    if (name == null)
+                        continue;
+                    if ((string?)el.Attribute(name) is { } style)
+                    {
+                        if (!changed.TryGetValue(style, out string? renamed))
+                            changed[style] = renamed = _wb.ChangeCellStyle(style, target);
+                        if (renamed != style)
+                            el.SetAttributeValue(name, renamed);
+                    }
+                    if (CurrencyHeader.Parse((string?)el.Attribute(Office + "currency") ?? "") != null)
+                        el.SetAttributeValue(Office + "currency", target.ToString());
+                }
             }
 
             public bool HasFormula(int row, int col) =>

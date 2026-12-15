@@ -58,10 +58,8 @@ namespace PlutoPrice_Updater.Core
         {
             ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
 
-            byte[] bytes = File.ReadAllBytes(path);
-            bool isOds = string.Equals(Path.GetExtension(path), ".ods", StringComparison.OrdinalIgnoreCase);
-
-            if (isOds)
+            byte[] bytes = WorkbookFile.ReadBytes(path);
+            if (WorkbookFile.IsOds(path))
             {
                 var wb = OdsWorkbook.Load(bytes);
                 return ReadSheet(path, wb.FirstSheetName, wb.FirstSheet);
@@ -77,11 +75,15 @@ namespace PlutoPrice_Updater.Core
             var header = FindHeader(ws)
                 ?? throw new InvalidDataException(
                     "Could not find the column headers (Card Price and Cardmarket ID) in the first 20 rows.");
+            return new CollectionData(path, sheetName, header.Currency, ReadCards(ws, header, images: true));
+        }
 
+        internal static List<CardEntry> ReadCards(ISheet ws, HeaderInfo header, bool images)
+        {
             int Col(string key) => header.Cols.TryGetValue(key, out int c) ? c : -1;
             string Get(int r, string key) { int c = Col(key); return c == -1 ? string.Empty : ws.GetText(r, c).Trim(); }
 
-            int imgCol = Col("image");
+            int imgCol = images ? Col("image") : -1;
             var cards = new List<CardEntry>();
             var imageCache = ImageCacheLookup.Create();
 
@@ -106,7 +108,7 @@ namespace PlutoPrice_Updater.Core
                 {
                     try { image = ws.GetImage(r, imgCol); } catch { }
                 }
-                if (image == null && hasPid)
+                if (images && image == null && hasPid)
                     image = imageCache.Find(game, pid);
 
                 cards.Add(new CardEntry(
@@ -130,7 +132,7 @@ namespace PlutoPrice_Updater.Core
                     TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null));
             }
 
-            return new CollectionData(path, sheetName, header.Currency, cards);
+            return cards;
         }
 
         public static CardStatus GetStatus(string edition, string own, string wanted = "")

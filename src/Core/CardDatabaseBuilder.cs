@@ -1202,6 +1202,8 @@ namespace PlutoPrice_Updater.Core
                 var mine = _links.Where(l => l.Game == v.Game && l.CardmarketId == v.CardmarketId).ToList();
                 if (mine.Count > 0 && mine.All(l => l.TcgplayerId == v.TcgplayerId))
                 {
+                    foreach (var link in mine.Where(l => l.Confidence is not (LinkConfidence.Exact or LinkConfidence.Unique)))
+                        _links[_links.IndexOf(link)] = link with { Confidence = LinkConfidence.Exact, Source = "verified" };
                     unchanged++;
                     continue;
                 }

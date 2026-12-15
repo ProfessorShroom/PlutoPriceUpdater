@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using PlutoPrice_Updater.Core;
 using System;
 using System.Collections.Generic;
@@ -127,6 +128,7 @@ namespace PlutoPrice_Updater
         public string Meta { get; }
         public string PriceText { get; }
         public string BoughtText { get; }
+        public bool IsNotOwned => Card.Status == CardStatus.NotOwned;
         public bool HasBought => BoughtText.Length > 0;
         public string EditionText { get; }
         public string VersionText { get; }
@@ -229,6 +231,12 @@ namespace PlutoPrice_Updater
             get => ShowPricesToggle.IsChecked == true;
             set => ShowPricesToggle.IsChecked = value;
         }
+
+        public bool ShowShopLinks
+        {
+            set => CardList.Classes.Set("hideShops", !value);
+        }
+
         private bool _suppressRefresh;
         private CardTile? _selected;
         private bool _saving;
@@ -275,13 +283,21 @@ namespace PlutoPrice_Updater
                 cfg.Save();
             };
 
+            ShowShopLinks = AppConfig.Load().ShowShopLinks;
+            CardList.AddHandler(Button.ClickEvent, (_, e) =>
+            {
+                if (e.Source is Button { Tag: Shop shop, DataContext: CardTile tile } && _data != null)
+                    MainWindow.OpenUrl(ShopUrl(shop, tile.Card, _data.CurrencySymbol));
+            });
+            HistoryButton.Click += async (_, __) => await ShowHistoryAsync();
+
             OnlyUpgradeButton.Click += (_, __) => SetStatusFilter(false, true, false);
             OnlyNotOwnedButton.Click += (_, __) => SetStatusFilter(false, false, true);
             ShowAllButton.Click += (_, __) => SetStatusFilter(true, true, true);
 
             CardList.AddHandler(TappedEvent, (_, e) =>
             {
-                if (e.Source is Control { DataContext: CardTile tile })
+                if (e.Source is Control { DataContext: CardTile tile } source && source.FindAncestorOfType<Button>(includeSelf: true) == null)
                     Select(tile);
             });
 
@@ -311,6 +327,31 @@ namespace PlutoPrice_Updater
                 if (e.Key == Key.Escape && AddOverlay.IsVisible) { e.Handled = true; await CloseAddCardAsync(); }
                 else if (e.Key == Key.Escape && _selected != null) { e.Handled = true; Select(null); }
             };
+        }
+
+        internal async Task<HistoryWindow?> ShowHistoryAsync()
+        {
+            if (_path is not { } path || _data == null || TopLevel.GetTopLevel(this) is not Window owner)
+                return null;
+
+            string currency = _data.CurrencySymbol;
+            HistoryButton.IsEnabled = false;
+            try
+            {
+                var history = await Task.Run(() => PriceHistory.Load(PriceHistory.DefaultPath, path, currency));
+                var window = new HistoryWindow(history, Path.GetFileNameWithoutExtension(path), currency);
+                window.Show(owner);
+                return window;
+            }
+            catch (Exception ex)
+            {
+                ToolTip.SetTip(HistoryButton, $"Couldn't open the price history: {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                HistoryButton.IsEnabled = _data != null;
+            }
         }
 
         private void Select(CardTile? tile)
@@ -449,6 +490,25 @@ namespace PlutoPrice_Updater
 
             Select(null);
             await LoadAsync(path);
+        }
+
+        private string ShopUrl(Shop shop, CardEntry card, string currency)
+        {
+            if (shop == Shop.eBay)
+            {
+                try
+                {
+                    lock (_cardDbLock)
+                    {
+                        _cardDb ??= CardDatabase.TryOpen();
+                        return ShopLinks.For(shop, card, SheetGame, currency, _cardDb);
+                    }
+                }
+                catch
+                {
+                }
+            }
+            return ShopLinks.For(shop, card, SheetGame, currency);
         }
 
         private IReadOnlyList<string>? EditionsThatExist(CardEntry card)
@@ -757,7 +817,7 @@ namespace PlutoPrice_Updater
             {
                 OpenButton.IsEnabled = true;
                 ReloadButton.IsEnabled = _path != null;
-                AddCardButton.IsEnabled = _data != null;
+                AddCardButton.IsEnabled = HistoryButton.IsEnabled = _data != null;
                 RecentSection.IsVisible = _data == null && _recent.Count > 0;
                 ShowFavourites(AppConfig.Load().FavouriteFiles);
             }

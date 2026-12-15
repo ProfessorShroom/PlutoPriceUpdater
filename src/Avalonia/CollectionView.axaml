@@ -129,6 +129,27 @@
     <Style Selector="ItemsControl.hidePrices TextBlock.price">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <Style Selector="StackPanel.shops">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.shops.notOwned">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ItemsControl.hideShops StackPanel.shops.notOwned">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.shop">
+      <Setter Property="Background" Value="{DynamicResource ButtonBg}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.shop:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonHoverBg}" />
+    </Style>
     <Style Selector="TextBlock.stat">
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontSize" Value="15" />
@@ -155,6 +176,9 @@
           <Button x:Name="AddCardButton" Classes="flat" Content="+ Add card" IsEnabled="False"
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Search every card and add one to this spreadsheet, with its Cardmarket and TCGplayer IDs filled in" />
+          <Button x:Name="HistoryButton" Classes="flat" Content="Price history" IsEnabled="False"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
+                  ToolTip.Tip="See how your collection's value and each card's price have changed" />
           <Button x:Name="FavouriteButton" Classes="flat" Content="☆ Favourite Collection" IsEnabled="False"
                   Margin="0,0,12,4" VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
                   ToolTip.Tip="Open a spreadsheet first" />
@@ -312,6 +336,16 @@
 
                     <TextBlock Text="{Binding BoughtText}" Classes="muted" Margin="0,4,0,0"
                                IsVisible="{Binding HasBought}" />
+
+                    <StackPanel Classes="shops" Classes.notOwned="{Binding IsNotOwned}" Orientation="Horizontal"
+                                Spacing="4" Margin="0,8,0,0">
+                      <Button Classes="shop" Content="TCGplayer" Tag="{x:Static core:Shop.TCGplayer}"
+                              ToolTip.Tip="Find this card on TCGplayer" />
+                      <Button Classes="shop" Content="Cardmarket" Tag="{x:Static core:Shop.Cardmarket}"
+                              ToolTip.Tip="Find this card on Cardmarket" />
+                      <Button Classes="shop" Content="eBay" Tag="{x:Static core:Shop.eBay}"
+                              ToolTip.Tip="Search for this card on eBay" />
+                    </StackPanel>
                   </StackPanel>
                 </DockPanel>
                 <Border Classes="tileOutline" Classes.selected="{Binding IsSelected}" />

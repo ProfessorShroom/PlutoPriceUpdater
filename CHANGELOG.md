@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.6.0.0
+
+### Added
+- Shop links on the Collection tab: cards you don't own have **TCGplayer**, **Cardmarket** and **eBay** buttons that open that card in your browser. TCGplayer and Cardmarket go straight to the card if the spreadsheet has its ID, and search for it if not. eBay is ebay.co.uk, ebay.com or ebay.de, going by the spreadsheet's currency, and searches for Pokémon cards by name and printed number ("Pokemon Charizard 4/102"), Magic cards by name and set, and Yu-Gi-Oh! cards by set code. It adds what tells your version apart from others with the same number, such as 1st Edition, Reverse, Shadowless, a Poké Ball pattern or the Yu-Gi-Oh! rarity, and leaves out reprints that reuse the number, such as Celebrations, World Championship decks, jumbo cards and the Yu-Gi-Oh! 25th Anniversary sets. You can turn them off in Settings.
+- Price history: every price update now saves each card's price and your collection's value. Press **Price history** on the Collection tab to see them on a chart, with the biggest risers and fallers, over the last 30 days, 90 days, year or all time. Click a card to chart its price. It starts from your first update with this version, and the chart appears once you've updated on two different days.
+- The command line now finishes with exit code 1 if any spreadsheet wasn't updated, so a scheduled run can tell. Before, it always finished with 0.
+- Updating checks for cards whose Cardmarket ID and TCGplayer ID are for two different versions, where both have been checked by hand in the card database, and corrects the wrong one along with the price and picture. The log says which rows changed, so you can check they match the cards you have.
+- Cards added from the Shadowless Base Set have "(Shadowless)" in their rarity, like "(Reverse Holo)". 1st Edition cards don't, as they're all Shadowless.
+- Automatic tests for reading and updating spreadsheets, which run on every change.
+
+### Changed
+- Updating in another currency now changes the whole spreadsheet to it. Bought For, Price Override and cards with no new price are converted at today's exchange rate, and the headings, summary cells and cell formats change to the new symbol. It goes by the currency in the headings, so if yours say (£) but the amounts are really in dollars, correct the headings before updating.
+- The command line keeps each spreadsheet in the currency its Card Price heading says, unless you pick one with `/c`. Before, it always used pounds. `/c` also accepts GBP, EUR and USD now.
+- Updating prices is refused while the spreadsheet is open in LibreOffice or Excel, the same as saving from the Collection tab. Before, it wrote to the file anyway, and the two copies could overwrite each other.
+- If one spreadsheet can't be updated, the rest of the batch still is. The log says which ones weren't and why.
+- Adding a card prices it in the currency the spreadsheet already uses, whatever currency is selected.
+
+### Fixed
+- Changes saved while prices were updating, such as Bought For or an added card, were lost when the update finished. Now the prices are written into the latest version of the spreadsheet. Cards you change or remove in a way that affects their price are left alone, and the log tells you to update again.
+- Updating in another currency left the old symbol in the headings, so dollar prices showed as pounds.
+- Magnificent Mavens' two Pharaoh's Rares were the wrong way round for 15 of the 18 cards, giving each the other's TCGplayer price and picture. V.1 is the Ultra Pharaoh's Rare (gold name) and V.2 is the Secret Pharaoh's Rare (white name). All 18 are now set by hand in the card database instead of guessed from prices. The next update also corrects spreadsheets that already have them the wrong way round (see below).
+
 ## 5.5.0.1
 
 ### Changed

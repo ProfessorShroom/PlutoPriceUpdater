@@ -56,6 +56,8 @@ namespace PlutoPrice_Updater.Core
         string Rarity,
         IReadOnlyList<CardLink> Links);
 
+    internal sealed record ShopCard(string Name, string Number, DateTime? Released, string SetName, string Rarity, string FullName);
+
     public sealed class CardDatabase : IDisposable
     {
         public const int SchemaVersion = 2;
@@ -357,6 +359,57 @@ namespace PlutoPrice_Updater.Core
             cmd.Parameters.AddWithValue("$id", productId);
             using var r = cmd.ExecuteReader();
             return r.Read() ? (r.IsDBNull(0) ? null : r.GetInt32(0), r.GetString(1)) : null;
+        }
+
+        internal ShopCard? ShopDetails(GameType game, int? cardmarketId, int? tcgplayerId)
+        {
+            var card = cardmarketId is { } id ? FindCardmarket(game, id) : null;
+            int? product = tcgplayerId ?? (cardmarketId is { } cm ? TcgplayerLinks(game, cm).OrderBy(l => l.Confidence).FirstOrDefault()?.ProductId : null);
+            string name = card == null ? "" : CardSearch.CleanName(card.Name);
+            if (product != null)
+            {
+                using var cmd = _conn.CreateCommand();
+                cmd.CommandText = "SELECT name, number, COALESCE(release_date, ''), set_name, rarity FROM tcg_products WHERE product_id = $id AND game = $game";
+                cmd.Parameters.AddWithValue("$id", product.Value);
+                cmd.Parameters.AddWithValue("$game", game.ToString());
+                using var r = cmd.ExecuteReader();
+                if (r.Read())
+                {
+                    DateTime? released = DateTime.TryParse(r.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+                    return new ShopCard(name.Length > 0 ? name : CardSearch.TcgName(game, r.GetString(0)),
+                        r.GetString(1), released, r.GetString(3), r.GetString(4), r.GetString(0));
+                }
+            }
+            return name.Length == 0 ? null : new ShopCard(name, "", null, "", "", "");
+        }
+
+        internal IReadOnlyList<(string SetName, string Rarity)> YuGiOhVersions(string setCode)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT DISTINCT set_name, rarity FROM tcg_products WHERE game = 'YuGiOh' AND number = $code COLLATE NOCASE";
+            cmd.Parameters.AddWithValue("$code", setCode);
+            var versions = new List<(string, string)>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                versions.Add((r.GetString(0), r.GetString(1)));
+            return versions;
+        }
+
+        internal (int CardmarketId, int TcgplayerId, string Rarity)? CheckedLink(GameType game, int? cardmarketId = null, int? tcgplayerId = null)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT DISTINCT l.cardmarket_id, l.tcgplayer_id, t.rarity
+                FROM links l JOIN tcg_products t ON t.product_id = l.tcgplayer_id
+                WHERE l.source = 'verified' AND l.game = $game AND {(cardmarketId != null ? "l.cardmarket_id" : "l.tcgplayer_id")} = $id
+                """;
+            cmd.Parameters.AddWithValue("$game", game.ToString());
+            cmd.Parameters.AddWithValue("$id", cardmarketId ?? tcgplayerId ?? 0);
+            using var r = cmd.ExecuteReader();
+            if (!r.Read())
+                return null;
+            var link = (r.GetInt32(0), r.GetInt32(1), r.GetString(2));
+            return r.Read() ? null : link;
         }
 
         private List<CardLink> Links(int cardmarketId)

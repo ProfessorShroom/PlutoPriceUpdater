@@ -121,6 +121,7 @@ namespace PlutoPrice_Updater
             saved.ConditionPercentages = config.ConditionPercentages;
             saved.DarkMode = config.DarkMode;
             saved.ShowPrices = config.ShowPrices;
+            saved.ShowShopLinks = config.ShowShopLinks;
             saved.OpenLastFileOnStartup = config.OpenLastFileOnStartup;
             saved.BackupRetentionCount = config.BackupRetentionCount;
             saved.MaxRetries = config.MaxRetries;
@@ -132,6 +133,7 @@ namespace PlutoPrice_Updater
             ShowBarSettings(saved);
             DarkModeToggle.IsChecked = saved.DarkMode;
             Collection.ShowPrices = saved.ShowPrices;
+            Collection.ShowShopLinks = saved.ShowShopLinks;
 
             if (UpdateChecker.WantsBetas(saved) && !betasBefore && UpdateInstaller.CanSwitchToBetaChannel && !_installingUpdate)
             {
@@ -361,23 +363,37 @@ namespace PlutoPrice_Updater
                 _config.EmbedImages = ImagesCheck.IsChecked == true;
                 _config.Save();
 
+                var updated = new List<string>();
+                var failed = new List<string>();
                 foreach (string path in paths)
                 {
                     AppendLog($"Starting Update: {path}");
 
-                    await Task.Run(() =>
+                    try
                     {
-                        new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame, priceSourceOverride: selectedSource).Run(path);
-                    });
-
-                    Collection.AddRecent(path);
+                        await Task.Run(() =>
+                        {
+                            new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame, priceSourceOverride: selectedSource).Run(path);
+                        });
+                        updated.Add(path);
+                        Collection.AddRecent(path);
+                    }
+                    catch (Exception ex)
+                    {
+                        failed.Add(path);
+                        AppendLog($"ERROR: {System.IO.Path.GetFileName(path)} wasn't updated: {ex.GetBaseException().Message}");
+                    }
                 }
 
-                AppendLog("All files complete.");
+                AppendLog(failed.Count == 0
+                    ? "All files complete."
+                    : $"{updated.Count} of {paths.Count} files updated. Not updated: {string.Join(", ", failed.Select(System.IO.Path.GetFileName))}");
 
-                string last = paths[^1];
-                if (Collection.CurrentPath == null || PathsEqual(Collection.CurrentPath, last))
-                    _ = Collection.LoadAsync(last);
+                string? reload = Collection.CurrentPath is { } open
+                    ? updated.FirstOrDefault(p => PathsEqual(open, p))
+                    : updated.LastOrDefault();
+                if (reload != null)
+                    _ = Collection.LoadAsync(reload);
             }
             catch (Exception ex)
             {
@@ -395,7 +411,7 @@ namespace PlutoPrice_Updater
             string.Equals(System.IO.Path.GetFullPath(a), System.IO.Path.GetFullPath(b),
                 RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-        private static void OpenUrl(string url)
+        internal static void OpenUrl(string url)
         {
             try
             {

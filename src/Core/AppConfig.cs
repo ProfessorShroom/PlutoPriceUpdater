@@ -35,6 +35,9 @@ namespace PlutoPrice_Updater.Core
         [JsonPropertyName("showPrices")]
         public bool ShowPrices { get; set; } = true;
 
+        [JsonPropertyName("showShopLinks")]
+        public bool ShowShopLinks { get; set; } = true;
+
         [JsonPropertyName("maxRetries")]
         public int MaxRetries { get; set; } = 3;
 

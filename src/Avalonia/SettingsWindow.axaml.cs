@@ -45,6 +45,7 @@ namespace PlutoPrice_Updater
 
             DarkModeCheck.IsChecked = config.DarkMode;
             ShowPricesCheck.IsChecked = config.ShowPrices;
+            ShopLinksCheck.IsChecked = config.ShowShopLinks;
             OpenLastCheck.IsChecked = config.OpenLastFileOnStartup;
 
             BackupsBox.Value = Math.Max(0, config.BackupRetentionCount);
@@ -97,6 +98,7 @@ namespace PlutoPrice_Updater
 
             _config.DarkMode = DarkModeCheck.IsChecked == true;
             _config.ShowPrices = ShowPricesCheck.IsChecked == true;
+            _config.ShowShopLinks = ShopLinksCheck.IsChecked == true;
             _config.OpenLastFileOnStartup = OpenLastCheck.IsChecked == true;
 
             _config.BackupRetentionCount = (int)(BackupsBox.Value ?? 5);

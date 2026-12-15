@@ -4,5 +4,6 @@
   </Configurations>
   <Project Path="src/Avalonia/PlutoPrice-Updater.App.csproj" />
   <Project Path="src/Core/PlutoPrice-Updater.Core.csproj" />
+  <Project Path="tests/PlutoPrice-Updater.Tests.csproj" />
   <Project Path="tools/CardDbBuilder/CardDbBuilder.csproj" />
 </Solution>

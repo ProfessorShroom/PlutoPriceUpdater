@@ -133,6 +133,7 @@
             <TextBlock Classes="section" Text="App" />
             <CheckBox x:Name="DarkModeCheck" Content="Dark mode" />
             <CheckBox x:Name="ShowPricesCheck" Content="Show prices under the pictures on the Collection tab" />
+            <CheckBox x:Name="ShopLinksCheck" Content="Show TCGplayer, Cardmarket and eBay links under cards you don't own" />
             <CheckBox x:Name="OpenLastCheck" Content="Open the last spreadsheet when the app starts" />
           </StackPanel>
         </Border>

@@ -58,6 +58,7 @@ namespace PlutoPrice_Updater
 
         private static void ReportFatal(string context, Exception ex)
         {
+            Environment.ExitCode = 1;
             string text = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] FATAL during {context}:{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}";
             try { File.AppendAllText(CrashLogPath, text); } catch { }
 
@@ -166,11 +167,13 @@ namespace PlutoPrice_Updater
                 {
                     currencyMode = args[i + 1].ToLowerInvariant() switch
                     {
-                        "p" => CurrencyMode.GBP,
-                        "e" => CurrencyMode.EUR,
-                        "u" => CurrencyMode.USD,
+                        "p" or "gbp" or "£" => CurrencyMode.GBP,
+                        "e" or "eur" or "€" => CurrencyMode.EUR,
+                        "u" or "usd" or "$" => CurrencyMode.USD,
                         _ => CurrencyMode.AUTO
                     };
+                    if (currencyMode == CurrencyMode.AUTO && !args[i + 1].Equals("auto", StringComparison.OrdinalIgnoreCase))
+                        Log($"Unrecognised currency \"{args[i + 1]}\" for /c (use p, e or u) - keeping each spreadsheet's own currency.");
                 }
                 if (arg == "/p" && i + 1 < args.Length)
                 {
@@ -212,16 +215,33 @@ namespace PlutoPrice_Updater
                              || name.EndsWith(".ods", StringComparison.OrdinalIgnoreCase));
                     })
                     .ToList();
-            else { Log("No input provided (/f or /d)"); return; }
+            else { Log("No input provided (/f or /d)"); Environment.ExitCode = 1; return; }
 
             int total = files.Count;
+            var failed = new List<string>();
             for (int i = 0; i < total; i++)
             {
                 DrawProgress(i + 1, total, Path.GetFileName(files[i]));
-                updater.Run(files[i]);
+                try
+                {
+                    updater.Run(files[i]);
+                }
+                catch (Exception ex)
+                {
+                    failed.Add(files[i]);
+                    Log($"ERROR: {files[i]} wasn't updated: {ex.GetBaseException().Message}");
+                }
             }
 
-            Log("ALL FILES COMPLETE");
+            if (failed.Count == 0)
+            {
+                Log("ALL FILES COMPLETE");
+            }
+            else
+            {
+                Log($"{total - failed.Count} of {total} files updated. Not updated: {string.Join(", ", failed)}");
+                Environment.ExitCode = 1;
+            }
 
             if (!quiet && !Console.IsInputRedirected)
             {

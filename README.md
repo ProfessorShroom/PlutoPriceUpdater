@@ -128,7 +128,7 @@ The program finds its columns by their headers in the first 20 rows, so you can 
 
 | Column | |
 |---|---|
-| **Card Price** | Filled in by the program. Put the currency in brackets if you like, e.g. `Card Price (£)`. |
+| **Card Price** | Filled in by the program. Put the currency in brackets if you like, e.g. `Card Price (£)`, and updating in another currency changes the whole sheet to it (see [Prices](#prices)). |
 | **Price Updated** | Filled in by the program with the date. |
 | **Cardmarket ID** | Which card the row is. **+ Add card** fills it in. To find one yourself, open the card on Cardmarket, right-click its picture and copy the image link: the ID is the number before `.jpg`, e.g. `https://product-images.s3.cardmarket.com/5/1064/105179/105179.jpg` is `105179`. A row can have a TCGplayer ID instead, for cards Cardmarket doesn't list. |
 
@@ -139,7 +139,7 @@ Everything else is optional:
 | **Game** | `Yu-Gi-Oh!`, `Pokémon` or `MTG`. Without it (or with a blank cell) the default game is used: Yu-Gi-Oh!, unless you pick another in the app's game list or with `/g`. |
 | **Card Name**, **Set Name**, **Set Code**, **Rarity**, **Release Date** | For you, and they help match the card on TCGplayer. Set Code is also needed for pictures. |
 | **Image** | The program puts a picture of each card here and makes the rows taller to fit. Rows that already have one are left alone. Pictures come from TCGplayer when possible (they're sharper, and special versions have their own), otherwise from Cardmarket. Turn it off with the "Card images" box, `/noimages`, or `embedImages` in the config file. |
-| **TCGplayer ID** | The program fills in the TCGplayer product it priced each card from, so you can check it. If it's wrong, type the right one in (the number in the card's `tcgplayer.com/product/...` link) and it's used from then on. |
+| **TCGplayer ID** | The program fills in the TCGplayer product it priced each card from, so you can check it. If it's wrong, type the right one in (the number in the card's `tcgplayer.com/product/...` link) and it's used from then on. The one exception is if it and the Cardmarket ID are known to be for two different versions: the update corrects the wrong one and says so in the log. |
 | **Price Source** | Where each price came from, e.g. `TCGplayer (1st Edition)`, `TCGplayer (Reverse Holofoil)` or `Cardmarket`. |
 | **Price Override** | Type a price here to use it instead of the TCGplayer or Cardmarket one, every run, until you clear it. Handy for graded cards and rare promos the price sources get wrong. Not scaled by condition. |
 | **Edition Owned** | Which copy you have: ✔, ✖, 1st Edition, LIMITED EDITION, Unlimited, PSA10, PSA9... A sheet with a single `Edition` column works too. |
@@ -158,11 +158,13 @@ Every change the program makes is preceded by a backup (see [Settings, backups a
 
 **Where prices come from.** By default the program uses **TCGplayer** market prices, which come from recent sales and are separate for each printing: 1st Edition / Unlimited / Limited, Normal / Holofoil / Reverse Holofoil. If a card has no recent sales but has copies for sale, the cheapest listing is used and Price Source says `lowest listing`. Treat those as a ceiling, as asking prices can be well above what a card sells for (and may be for a graded copy). Cards TCGplayer doesn't sell, or has no sales or listings for (European prints like `LOB-E056`, Japanese cards, most stamped promos), are priced from **Cardmarket**'s price guide instead. TCGplayer prices are in US dollars and converted to your currency.
 
+**Changing currency.** Pick another currency and update, and the whole sheet changes to it: the Price Override and Bought For amounts, cards with no new price, and any other amounts with a currency in their heading or format are converted at today's exchange rate, and the symbols in the headings and cell formats change to match. The program goes by the currency in the headings, so if yours say `(£)` but the amounts are really in dollars, correct the headings first. Converted amounts are rounded to 2 decimal places, so switching back can be slightly out; the backup has the originals. Numbers typed inside formulas, and other sheets in the file, aren't changed.
+
 To use only Cardmarket, pick "Cardmarket only" in the price source list, use `/p c`, or set `priceSource` to `Cardmarket`. Cardmarket's guide mixes every language and condition of a card into one number, so it's often off for English cards. The Trend / 7-day / 30-day choice applies to Cardmarket prices.
 
 TCGplayer prices come from [tcgcsv.com](https://tcgcsv.com), a free daily copy of TCGplayer's catalogue, updated around 20:00 UTC.
 
-**Matching cards to TCGplayer.** TCGplayer uses different IDs from Cardmarket. The program matches each card using the [card database](#card-database): straight away, when the database is sure of the match and it agrees with the row's Set Code and Rarity. A TCGplayer ID in the sheet always wins. Cards the database isn't sure of are matched by searching TCGplayer by set, number, rarity and name, once, and remembered in `tcgplayer-map.json` next to the config file. Colour, art and stamp variants are told apart where possible; put the stamp in the Rarity, e.g. `Common (Mewtwo Stamp)`. A card that couldn't be matched is tried again after a week. Delete `tcgplayer-map.json` to redo every match.
+**Matching cards to TCGplayer.** TCGplayer uses different IDs from Cardmarket. The program matches each card using the [card database](#card-database): straight away, when the database is sure of the match and it agrees with the row's Set Code and Rarity. A TCGplayer ID in the sheet wins, unless both IDs have been checked by hand in the database and are for different versions; then the wrong one is corrected and the log says which row. Cards the database isn't sure of are matched by searching TCGplayer by set, number, rarity and name, once, and remembered in `tcgplayer-map.json` next to the config file. Colour, art and stamp variants are told apart where possible; put the stamp in the Rarity, e.g. `Common (Mewtwo Stamp)`. A card that couldn't be matched is tried again after a week. Delete `tcgplayer-map.json` to redo every match.
 
 **Condition.** TCGplayer's free data and Cardmarket's price guide only price Near Mint, so other conditions are worked out from it. Cardmarket's grades line up as EX = LP, GD and "Light Played" = MP, PL = HP, PO = DMG. A bare `LP` means TCGplayer's Lightly Played.
 
@@ -192,9 +194,11 @@ The **Collection** tab shows a spreadsheet as a gallery: each card's picture, se
 - **New Collection** makes an empty collection spreadsheet from the built-in template, wherever you choose to save it.
 - **Pictures.** If a card's picture couldn't be downloaded, press **Add image...** in the editor to choose one yourself (JPG, PNG, WebP, BMP or GIF).
 - **+ Add card** searches every card by name, set or set code (e.g. `dark magician girl MFC`, `eevee jungle`, `LOB-E056`). Each edition is its own result: 1st Edition, Unlimited and Limited for Yu-Gi-Oh!, normal and Reverse Holo for Pokémon. Accents and symbols don't matter (`pokemon`, `eevee gx` and `δ` all work). The new card goes in a row after your last one, as not owned, with whichever of Game, Card Name, Set Name, Set Code, Rarity, Cardmarket ID, TCGplayer ID, Edition Wanted and Release Date your sheet has, and its price and picture are filled in straight away. Cards already in the spreadsheet are marked. Results in orange are worth a check: the TCGplayer card was guessed between several versions, or Cardmarket doesn't say which set code it is. The selected card's picture shows its language code (`LOB-070`, `LOB-E056`, `LOB-EN070`...).
+- **Shop links.** Cards you don't own have **TCGplayer**, **Cardmarket** and **eBay** buttons that open that card in your browser. The eBay search includes what tells your version apart, such as 1st Edition, Reverse or the rarity. Turn them off in Settings.
+- **Price history.** Each price update saves every card's price and your collection's value. Press **Price history** to see them on a chart, with the biggest risers and fallers; click a card to chart its price. It's kept for each spreadsheet by where it's saved, so moving or renaming one starts a new history.
 - **Favourites.** Press **☆ Favourite Collection** to put the open spreadsheet on the favourites bar under the buttons, for one-click access. You can have up to 3; the one that's open is highlighted. Press **★ Favourite Collection** again, or right-click it on the bar, to remove it.
 - **Dark mode.** The **☾ Dark** / **☀ Light** button at the top right switches between the gradient and dark looks.
-- **Settings.** The **⚙ Settings** button at the top right has every setting in one place: currency, price source, Cardmarket price, default game and card pictures (also on the Update Prices tab), the card condition percentages, dark mode, showing prices on the Collection tab, opening the last spreadsheet on startup, how many backups to keep, download retries, and beta versions.
+- **Settings.** The **⚙ Settings** button at the top right has every setting in one place: currency, price source, Cardmarket price, default game and card pictures (also on the Update Prices tab), the card condition percentages, dark mode, showing prices and shop links on the Collection tab, opening the last spreadsheet on startup, how many backups to keep, download retries, and beta versions.
 - The **Update Prices** tab's first button updates the spreadsheet open on the Collection tab, then reloads it. **Reload** re-reads the sheet if you've edited it yourself.
 
 </details>
@@ -227,13 +231,15 @@ The same program runs without a window when given these flags. On a Mac, run it 
 | `/f <file>` | Update one spreadsheet: `PlutoPrice-Updater /f ./Template.ods` |
 | `/d <folder>` | Update every `.ods` and `.xlsx` in a folder: `PlutoPrice-Updater /d ./` |
 | `/r` | With `/d`, include subfolders |
-| `/c <e\|p\|u>` | Currency: EUR, GBP or USD. Default is automatic (GBP) |
+| `/c <e\|p\|u>` | Currency: EUR, GBP or USD. This changes the whole sheet to that currency. Default is the currency in the Card Price heading, or GBP if it has none |
 | `/g <y\|m\|p>` | Game for rows with no Game: Yu-Gi-Oh!, Magic or Pokémon. Default Yu-Gi-Oh! |
 | `/p <t\|c>` | Price source: TCGplayer with Cardmarket as backup, or Cardmarket only. Default TCGplayer |
 | `/noimages` | Don't add card pictures |
 | `/carddb` | Download the latest card database. With `/f` or `/d` it then updates prices as normal |
 | `/log <file>` | Also write the output to a file |
 | `/q`, `/quiet`, `/s`, `/silent` | No console output |
+
+The exit code is 0 if every file was updated and 1 if any wasn't. One file failing doesn't stop the rest.
 
 On a server, run it on a schedule (cron, a systemd timer or at startup) with `/f` or `/d` for each collection. The card database (about 70 MB) is downloaded on the first run and then weekly.
 
@@ -281,7 +287,7 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 **Retries.** Downloads are retried a few times with a short wait if a site has a hiccup (`maxRetries`, `retryDelaySeconds`).
 
-**Other files next to the config file:** `cards.db` (the card database), `tcgplayer-map.json` (remembered TCGplayer matches), `ImageCache` (downloaded card pictures, so each is only downloaded once) and `TcgCache`.
+**Other files next to the config file:** `cards.db` (the card database), `history.db` (your price history), `tcgplayer-map.json` (remembered TCGplayer matches), `ImageCache` (downloaded card pictures, so each is only downloaded once) and `TcgCache`.
 
 </details>
 

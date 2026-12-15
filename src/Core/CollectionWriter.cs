@@ -246,7 +246,7 @@ namespace PlutoPrice_Updater.Core
         {
             ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
 
-            EnsureNotOpenElsewhere(path);
+            WorkbookFile.EnsureNotOpenElsewhere(path);
 
             string full = Path.GetFullPath(path);
             lock (BackupLock)
@@ -258,19 +258,8 @@ namespace PlutoPrice_Updater.Core
                 }
             }
 
-            bool isOds = string.Equals(Path.GetExtension(path), ".ods", StringComparison.OrdinalIgnoreCase);
-            string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + (isOds ? ".ods" : ".xlsx"));
-            File.Copy(path, temp, true);
-
-            try
+            return WorkbookFile.Edit(path, (ws, header) =>
             {
-                using var pkg = isOds ? null : new ExcelPackage(new FileInfo(temp));
-                var ods = isOds ? OdsWorkbook.Load(temp) : null;
-                ISheet ws = isOds ? ods!.FirstSheet : new EpplusSheet(pkg!.Workbook.Worksheets[0]);
-
-                var header = CollectionReader.FindHeader(ws)
-                    ?? throw new InvalidDataException("Could not find the column headers in the spreadsheet.");
-
                 int Col(string key) => header.Cols.TryGetValue(key, out int c) ? c : -1;
                 int pidCol = Col("pid"), setCol = Col("setcode");
 
@@ -284,40 +273,8 @@ namespace PlutoPrice_Updater.Core
                             "The spreadsheet has changed since it was opened, so nothing was saved. Press Reload and try again.");
                 }
 
-                var result = change(ws, Col, header.Row);
-
-                if (ods != null)
-                {
-                    ods.Save(temp);
-                }
-                else
-                {
-                    XlsxFormulas.Recalculate(pkg!);
-                    pkg!.Save();
-                }
-                File.Copy(temp, path, true);
-
-                return result;
-            }
-            finally
-            {
-                try { File.Delete(temp); } catch { }
-            }
-        }
-
-        private static void EnsureNotOpenElsewhere(string path)
-        {
-            string dir = Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".";
-            string name = Path.GetFileName(path);
-
-            foreach (var lockName in new[] { $".~lock.{name}#", $"~${name}" })
-            {
-                string lockPath = Path.Combine(dir, lockName);
-                if (File.Exists(lockPath))
-                    throw new IOException(
-                        $"{name} looks like it's open in LibreOffice or Excel. Close it there first so your change isn't overwritten. " +
-                        $"(If it isn't open, delete the leftover lock file: {lockPath})");
-            }
+                return change(ws, Col, header.Row);
+            });
         }
     }
 

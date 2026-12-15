@@ -103,7 +103,8 @@ namespace PlutoPrice_Updater.Core
                 var link = _cardDb != null && row.CardmarketId > 0
                     ? PickLink(row, _cardDb.TcgplayerLinks(row.Game, row.CardmarketId))
                     : null;
-                bool sure = link?.Confidence is LinkConfidence.Exact or LinkConfidence.Unique && Agrees(row, link);
+                bool sure = link?.Confidence is LinkConfidence.Exact or LinkConfidence.Unique
+                            && (Agrees(row, link) || _cardDb!.CheckedLink(row.Game, row.CardmarketId) != null);
                 if (link != null && sure && await FromCardDbAsync(row, link.ProductId) is { } linked)
                 {
                     resolved[row.Row] = linked;
@@ -855,8 +856,13 @@ namespace PlutoPrice_Updater.Core
             }
             if (row.Game != GameType.YuGiOh || row.Rarity.Trim().Length == 0 || link.Rarity.Length == 0)
                 return true;
+            return SameRarity(row.Rarity, link.Rarity);
+        }
+
+        internal static bool SameRarity(string a, string b)
+        {
             static string Norm(string r) => new string(r.Split('(')[0].Where(char.IsLetter).ToArray()).ToLowerInvariant();
-            return Norm(row.Rarity) == Norm(link.Rarity);
+            return Norm(a) == Norm(b);
         }
 
         private async Task<MapEntry?> FindProductAsync(TcgRow row, int productId)

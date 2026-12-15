@@ -27,3 +27,5 @@ jobs:
       - name: Build
         run: dotnet build PlutoPrice-Updater.slnx --no-restore --configuration Release
 
+      - name: Test
+        run: dotnet test tests/PlutoPrice-Updater.Tests.csproj --no-build --configuration Release
