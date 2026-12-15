@@ -67,7 +67,7 @@ This is the template, with its example cards:
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,974.88 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £326.25 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.1.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.2.0 |
 
 <!-- template-table:end -->
 
@@ -298,16 +298,22 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.7.1.0**
+**Version 5.7.2.0**
 
-- **_5.7.1.0_** You can now set a card's **Price Override** from the Collection tab: click the card, type a price in **Price override** and press **Save**. **Remove override** clears it and gets the market price again straight away. Before, you had to edit the spreadsheet yourself. The spreadsheet needs a Price Override column.
-- **_5.7.1.0_** **Update prices** button on the Collection tab, which updates the spreadsheet you have open without switching tabs. The Update Prices tab is still there for updating several files, changing currency and reading the log.
+- **_5.7.2.0_** **Use Cardmarket price** tick box for each card on the Collection tab, for cards TCGplayer prices wrongly. Click the card, tick it and press **Save**: that card is then always priced from Cardmarket, using the Cardmarket price chosen in Settings, while the rest stay as they are. Untick it to go back. It's saved as `Cardmarket only` in the Price Source column, so you can also type that in yourself.
+- **_5.7.2.0_** **Fill in past prices** now gets past prices for cards added, or whose **Price Override** was removed, after you last used it. Before, it said there was nothing to fill in because those months already had prices for your other cards. The first time you press it after updating, it downloads the last year again.
+- **_5.7.2.0_** Setting or removing a **Price Override** on the Collection tab now also changes that card's price in today's price history, if you've already updated prices today. Before, the chart kept the old price until the next full update.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.7.1.0**
+
+- **_5.7.1.0_** You can now set a card's **Price Override** from the Collection tab: click the card, type a price in **Price override** and press **Save**. **Remove override** clears it and gets the market price again straight away. Before, you had to edit the spreadsheet yourself. The spreadsheet needs a Price Override column.
+- **_5.7.1.0_** **Update prices** button on the Collection tab, which updates the spreadsheet you have open without switching tabs. The Update Prices tab is still there for updating several files, changing currency and reading the log.
 
 **Version 5.7.0.0**
 
