@@ -179,7 +179,7 @@
           <Button x:Name="HistoryButton" Classes="flat" Content="Price history" IsEnabled="False"
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="See how your collection's value and each card's price have changed" />
-          <Button x:Name="FavouriteButton" Classes="flat" Content="☆ Favourite Collection" IsEnabled="False"
+          <Button x:Name="FavouriteButton" Classes="flat" AutomationProperties.Name="Favourite Collection" IsEnabled="False"
                   Margin="0,0,12,4" VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
                   ToolTip.Tip="Open a spreadsheet first" />
 

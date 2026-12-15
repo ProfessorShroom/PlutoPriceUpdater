@@ -405,6 +405,64 @@ namespace PlutoPrice_Updater.Tests
             Assert.Empty(PriceHistory.Load(db, path + "x", "£").CollectionValue(null));
         }
 
+        private sealed class FakeArchive : HttpMessageHandler
+        {
+            private const string Archive = "N3q8ryccAAQkc/ZxBQEAAAAAAAAiAAAAAAAAAMeENekAeqciTO2NBC516eVEckPDmGMDEHVBv7hTxw9m2fhgCqnmlGjXiHaCsVKT/598nzPezx89Izf5fPXoXvwlkHpvzatuMxxeML34iZMRXj702I8b6wC56ZRAmQd5iCCYGUxbwGjQEMFjcFdIsCfGuAAAAIEzB64P1FFwvUDAkNNDxSosbqCfe2rtMXK9DT24RfM93TshDPdTX1eSkshHpMpCx+MW7mbjA47nsRzB3el+ZTlAGWbqCoJSq3hlNbLOKXcJq/BVpwO1B/31PIPr/Dhxw/xgQ8VeUdiFtrjVIZ41y4W4o57gBoNqpkJDdJqboLlwdL7rm59jejLt3mFBGj84FTpgAAAXBm8BCYCWAAcLAQABIwMBAQVdABAAAAyBggoBwNdq0gAA";
+
+            public int Downloads { get; private set; }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+            {
+                string url = request.RequestUri!.ToString();
+                if (url.Contains("frankfurter"))
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"rates":{"GBP":0.5,"USD":2}}""") });
+                if (url.Contains("2026-03-01") || url.Contains("2026-02-0"))
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+                Downloads++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Convert.FromBase64String(Archive)) });
+            }
+        }
+
+        [Fact]
+        public async Task FillsInPastPrices()
+        {
+            string path = NewSheet(".ods", 0);
+            string db = Path.Combine(_dir, "history.db");
+            for (int id = 1; id <= 3; id++)
+            {
+                CollectionWriter.AddCard(path, Printing(id) with { TcgplayerId = id == 3 ? null : 100 + id }, 0);
+                CollectionWriter.Update(path, Card(path, id), "✔", null, false, 0);
+            }
+            Update(path);
+            var own = CollectionReader.Read(path).Cards;
+            PriceHistory.Record(db, path, new DateTime(2026, 5, 2), CurrencyMode.GBP, null, own);
+
+            var site = new FakeArchive();
+            PastPrices Filler() => new(new AppConfig { MaxRetries = 1 }, db)
+            {
+                CreateHttp = () => new HttpClient(site, false),
+                CardDatabasePath = Path.Combine(_dir, "cards.db"),
+                Today = new DateTime(2026, 12, 15)
+            };
+            Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            Assert.Equal(10, site.Downloads);
+
+            var history = PriceHistory.Load(db, path, "£");
+            var january = history.CollectionValue(null)[0];
+            Assert.Equal(new HistoryPoint(new DateTime(2026, 1, 1), 1m + 2m + 15m), january);
+            Assert.Contains(history.CollectionValue(null), p => p.Date == new DateTime(2026, 3, 2));
+            Assert.Contains(history.CollectionValue(null), p => p == new HistoryPoint(new DateTime(2026, 5, 2), 30m));
+            Assert.DoesNotContain(history.CollectionValue(null), p => p.Date == new DateTime(2026, 5, 1));
+            Assert.Equal(2, history.Moves(null).Count);
+
+            Assert.Equal(new PastPricesResult(0, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            Assert.Equal(10, site.Downloads);
+
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Filler().FillAsync(new[] { path }, null, cancelled.Token));
+        }
+
         [Fact]
         public void AutoKeepsTheSheetsCurrency()
         {

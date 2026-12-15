@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -339,7 +340,7 @@ namespace PlutoPrice_Updater
             try
             {
                 var history = await Task.Run(() => PriceHistory.Load(PriceHistory.DefaultPath, path, currency));
-                var window = new HistoryWindow(history, Path.GetFileNameWithoutExtension(path), currency);
+                var window = new HistoryWindow(history, path, currency);
                 window.Show(owner);
                 return window;
             }
@@ -833,12 +834,9 @@ namespace PlutoPrice_Updater
                 var button = new Button
                 {
                     Classes = { "favourite" },
-                    Content = new TextBlock
-                    {
-                        Text = "★ " + Path.GetFileNameWithoutExtension(file),
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                    },
+                    Content = StarLabel.Create(Path.GetFileNameWithoutExtension(file), filled: true),
                 };
+                AutomationProperties.SetName(button, Path.GetFileNameWithoutExtension(file));
                 button.Classes.Set("current", current);
                 button.Classes.Set("missing", !exists);
                 ToolTip.SetTip(button, exists ? file : $"Can't find this file any more: {file}");
@@ -857,7 +855,7 @@ namespace PlutoPrice_Updater
 
             bool isFavourite = _path != null && favourites.Any(f => AppConfig.SamePath(f, _path));
             bool full = favourites.Count >= AppConfig.MaxFavourites;
-            FavouriteButton.Content = isFavourite ? "★ Favourite Collection" : "☆ Favourite Collection";
+            FavouriteButton.Content = StarLabel.Create("Favourite Collection", filled: isFavourite);
             FavouriteButton.IsEnabled = _data != null && (isFavourite || !full);
             ToolTip.SetTip(FavouriteButton,
                 _data == null ? "Open a spreadsheet first"

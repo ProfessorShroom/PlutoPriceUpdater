@@ -37,7 +37,9 @@ namespace PlutoPrice_Updater.Core
         byte[]? Image,
         bool Pulled = false,
         string EditionWanted = "",
-        int? TcgplayerId = null);
+        int? TcgplayerId = null,
+        string Condition = "",
+        bool PriceOverridden = false);
 
     public sealed record CollectionData(
         string FilePath,
@@ -129,7 +131,9 @@ namespace PlutoPrice_Updater.Core
                     Status: GetStatus(edition, own, wanted),
                     Image: image,
                     EditionWanted: wanted,
-                    TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null));
+                    TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null,
+                    Condition: Get(r, "condition"),
+                    PriceOverridden: ParseMoney(Get(r, "override")) is > 0));
             }
 
             return cards;

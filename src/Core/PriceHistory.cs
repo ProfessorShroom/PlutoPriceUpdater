@@ -100,7 +100,7 @@ namespace PlutoPrice_Updater.Core
         }
 
         public static void Record(string databasePath, string workbookPath, DateTime day, CurrencyMode currency,
-            IReadOnlyDictionary<string, decimal>? rates, IReadOnlyList<CardEntry> cards)
+            IReadOnlyDictionary<string, decimal>? rates, IReadOnlyList<CardEntry> cards, decimal? collectionValue = null)
         {
             using var conn = Open(databasePath);
             using var transaction = conn.BeginTransaction();
@@ -109,7 +109,7 @@ namespace PlutoPrice_Updater.Core
             Run(conn, "DELETE FROM prices WHERE snapshot_id IN (SELECT id FROM snapshots WHERE sheet = @s AND day = @d)", ("@s", sheet), ("@d", date));
             Run(conn, "DELETE FROM snapshots WHERE sheet = @s AND day = @d", ("@s", sheet), ("@d", date));
 
-            decimal value = cards.Where(c => c.Status != CardStatus.NotOwned).Sum(c => c.Price ?? 0m);
+            decimal value = collectionValue ?? cards.Where(c => c.Status != CardStatus.NotOwned).Sum(c => c.Price ?? 0m);
             Run(conn, "INSERT INTO snapshots (sheet, day, currency, gbp, usd, value) VALUES (@s, @d, @c, @g, @u, @v)",
                 ("@s", sheet), ("@d", date), ("@c", currency.ToString()), ("@g", rates?["GBP"]), ("@u", rates?["USD"]), ("@v", value));
             long snapshot;
@@ -127,6 +127,19 @@ namespace PlutoPrice_Updater.Core
                     ("@s", snapshot), ("@p", price), ("@k", described.Key));
             }
             transaction.Commit();
+        }
+
+        public static HashSet<DateTime> Days(string databasePath, string workbookPath)
+        {
+            var days = new HashSet<DateTime>();
+            if (!File.Exists(databasePath))
+                return days;
+            using var conn = Open(databasePath);
+            using var command = Command(conn, "SELECT day FROM snapshots WHERE sheet = @s", ("@s", SheetKey(workbookPath)));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                days.Add(DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+            return days;
         }
 
         public static PriceHistory Load(string databasePath, string workbookPath, string currencySymbol)

@@ -35,13 +35,18 @@
     </Style>
   </Window.Styles>
 
-  <Grid Margin="16" RowDefinitions="Auto,*,Auto,*">
-    <Grid ColumnDefinitions="*,10,Auto" Margin="0,0,0,12">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,*">
+    <Grid ColumnDefinitions="*,10,Auto,10,Auto" Margin="0,0,0,12">
       <ComboBox x:Name="ShowCombo" HorizontalAlignment="Stretch" />
       <ComboBox x:Name="PeriodCombo" Grid.Column="2" Width="170" />
+      <Button x:Name="FillButton" Grid.Column="4" Content="Fill in past prices" VerticalAlignment="Stretch"
+              VerticalContentAlignment="Center" Foreground="White" Background="{DynamicResource ButtonBg}"
+              ToolTip.Tip="Add a price from the 1st of each month for the last year, from TCGplayer. It downloads about 50 MB and covers your favourite and recent spreadsheets too. Days you already have aren't changed." />
     </Grid>
 
-    <Border Grid.Row="1" Classes="card">
+    <TextBlock x:Name="FillStatus" Grid.Row="1" IsVisible="False" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+    <Border Grid.Row="2" Classes="card">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <TextBlock x:Name="ChartTitle" Classes="muted" TextTrimming="CharacterEllipsis" />
@@ -56,9 +61,9 @@
       </DockPanel>
     </Border>
 
-    <Border Grid.Row="2" Height="12" />
+    <Border Grid.Row="3" Height="12" />
 
-    <Grid Grid.Row="3" ColumnDefinitions="*,12,*">
+    <Grid Grid.Row="4" ColumnDefinitions="*,12,*">
       <Border Classes="card">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="▲ Biggest risers" FontWeight="SemiBold" Margin="0,0,0,8" />

@@ -40,7 +40,7 @@ namespace PlutoPrice_Updater.Core
         private static readonly TimeSpan RetryNotFoundAfter = TimeSpan.FromDays(7);
 
         private const int MatcherVersion = 3;
-        private const string UserAgent = "PlutoPriceUpdater/1.0 (+https://github.com/ProfessorShroom/PlutoPriceUpdater)";
+        internal const string UserAgent = "PlutoPriceUpdater/1.0 (+https://github.com/ProfessorShroom/PlutoPriceUpdater)";
 
         private readonly HttpClient _http;
         private readonly Action<string>? _log;
@@ -49,6 +49,7 @@ namespace PlutoPrice_Updater.Core
         private readonly string _cacheDir;
         private readonly string _mapPath;
         private MapFile _map = new();
+        private bool _mapLoaded;
         private readonly CardDatabase? _cardDb;
 
         private readonly Dictionary<int, List<TcgGroup>> _groups = new();
@@ -80,6 +81,28 @@ namespace PlutoPrice_Updater.Core
         private static string MapKey(GameType game, int cardmarketId) => $"{game}:{cardmarketId}";
 
 
+        private (TcgplayerLink? Link, bool Sure) DatabaseLink(TcgRow row)
+        {
+            var link = _cardDb != null && row.CardmarketId > 0
+                ? PickLink(row, _cardDb.TcgplayerLinks(row.Game, row.CardmarketId))
+                : null;
+            bool sure = link?.Confidence is LinkConfidence.Exact or LinkConfidence.Unique
+                        && (Agrees(row, link) || _cardDb!.CheckedLink(row.Game, row.CardmarketId) != null);
+            return (link, sure);
+        }
+
+        internal int? KnownProduct(TcgRow row)
+        {
+            if (row.ManualProductId is { } manual)
+                return manual;
+            if (!_mapLoaded)
+                LoadMap();
+            var (link, sure) = DatabaseLink(row);
+            if (!sure && _map.Cards.TryGetValue(MapKey(row.Game, row.CardmarketId), out var cached) && cached.ProductId > 0)
+                return cached.ProductId;
+            return link?.ProductId;
+        }
+
         public async Task<Dictionary<int, TcgPrice>> GetPricesAsync(IReadOnlyList<TcgRow> rows, Dictionary<int, int> productIds)
         {
             LoadMap();
@@ -100,11 +123,7 @@ namespace PlutoPrice_Updater.Core
                     continue;
                 }
 
-                var link = _cardDb != null && row.CardmarketId > 0
-                    ? PickLink(row, _cardDb.TcgplayerLinks(row.Game, row.CardmarketId))
-                    : null;
-                bool sure = link?.Confidence is LinkConfidence.Exact or LinkConfidence.Unique
-                            && (Agrees(row, link) || _cardDb!.CheckedLink(row.Game, row.CardmarketId) != null);
+                var (link, sure) = DatabaseLink(row);
                 if (link != null && sure && await FromCardDbAsync(row, link.ProductId) is { } linked)
                 {
                     resolved[row.Row] = linked;
@@ -1123,9 +1142,18 @@ namespace PlutoPrice_Updater.Core
             using var doc = JsonDocument.Parse(json);
 
             var map = new Dictionary<int, Dictionary<string, TcgQuote>>();
-            foreach (var p in doc.RootElement.GetProperty("results").EnumerateArray())
+            ReadQuotes(doc.RootElement, map);
+            _prices[groupId] = map;
+            return map;
+        }
+
+        internal static void ReadQuotes(JsonElement root, Dictionary<int, Dictionary<string, TcgQuote>> map, HashSet<int>? only = null)
+        {
+            foreach (var p in root.GetProperty("results").EnumerateArray())
             {
                 int pid = p.GetProperty("productId").GetInt32();
+                if (only != null && !only.Contains(pid))
+                    continue;
                 string sub = p.TryGetProperty("subTypeName", out var s) ? s.GetString() ?? "" : "";
                 decimal? Number(string field) => p.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.Number
                     ? v.GetDecimal()
@@ -1135,9 +1163,6 @@ namespace PlutoPrice_Updater.Core
                     map[pid] = subs = new Dictionary<string, TcgQuote>(StringComparer.OrdinalIgnoreCase);
                 subs[sub] = new TcgQuote(Number("marketPrice"), Number("lowPrice"));
             }
-
-            _prices[groupId] = map;
-            return map;
         }
 
         private async Task<JsonDocument> GetCachedJsonAsync(string url, string cachePath, TimeSpan maxAge)
@@ -1178,6 +1203,7 @@ namespace PlutoPrice_Updater.Core
 
         private void LoadMap()
         {
+            _mapLoaded = true;
             try
             {
                 if (File.Exists(_mapPath))

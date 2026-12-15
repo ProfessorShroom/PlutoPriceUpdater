@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.7.0.0
+
+### Added
+- **Fill in past prices** in the Price history window adds a price from the start of each month for the last year, so you don't have to wait for the chart to build up. It covers the spreadsheet you have open plus your favourite and recent ones, and never changes a day you already have.
+  - It downloads about 50 MB from tcgcsv.com, one month at a time, and keeps only your cards' prices. You can cancel it and carry on later.
+  - Past prices are TCGplayer's market prices, so if you use Cardmarket prices the line can jump where the two meet. Cards that can't be matched to TCGplayer or have a **Price Override** don't get past prices, and neither do months when a card had no recent sales.
+  - The collection value is for the cards you own now. Any without a past price count at today's price.
+
+### Changed
+- The star on **Favourite Collection** and the favourites bar is now drawn by the app instead of using a symbol from your system's fonts, so it looks the same on Windows, macOS and Linux.
+
 ## 5.6.1.0
 
 ### Changed

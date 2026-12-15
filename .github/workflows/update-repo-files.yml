@@ -22,8 +22,11 @@ concurrency:
 
 jobs:
   changes:
+    if: ${{ github.event_name != 'push' || github.ref_type == 'tag' || !endsWith(github.actor, '[bot]') }}
     runs-on: ubuntu-latest
     outputs:
+      base: ${{ steps.base.outputs.base }}
+      prices: ${{ steps.paths.outputs.prices }}
       changelog: ${{ steps.paths.outputs.changelog }}
       template: ${{ steps.paths.outputs.template }}
       screenshots: ${{ steps.paths.outputs.screenshots }}
@@ -34,25 +37,35 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Work out which commit to update
+        id: base
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "base=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Work out what changed
         id: paths
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "Release tag: screenshots only."
             if [[ "$GITHUB_REF_NAME" =~ b[0-9]+$ ]]; then
               echo "Beta tag: nothing to do."
-              printf 'changelog=false\ntemplate=false\nscreenshots=false\n' >> "$GITHUB_OUTPUT"
+              printf 'changelog=false\ntemplate=false\nscreenshots=false\nprices=false\n' >> "$GITHUB_OUTPUT"
             else
-              printf 'changelog=false\ntemplate=false\nscreenshots=true\n' >> "$GITHUB_OUTPUT"
+              echo "Release tag: template prices, README table and screenshots."
+              printf 'changelog=false\ntemplate=true\nscreenshots=true\nprices=true\n' >> "$GITHUB_OUTPUT"
             fi
             exit 0
           fi
           if [ "${{ github.event_name }}" != "push" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo "Running everything."
             printf 'changelog=true\ntemplate=true\n' >> "$GITHUB_OUTPUT"
-            echo "screenshots=$([ "${{ github.event_name }}" = workflow_dispatch ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            manual=$([ "${{ github.event_name }}" = workflow_dispatch ] && echo true || echo false)
+            printf 'screenshots=%s\nprices=%s\n' "$manual" "$manual" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
@@ -62,16 +75,68 @@ jobs:
             echo "changelog=$(has '^(CHANGELOG\.md|scripts/(readme_changelog|appdata_release)\.py|\.github/workflows/update-repo-files\.yml)$')"
             echo "template=$(has '^(Template\.ods|scripts/template-(to-readme|print-range)\.py|\.github/workflows/update-repo-files\.yml)$')"
             echo "screenshots=false"
+            echo "prices=false"
           } >> "$GITHUB_OUTPUT"
 
-  readme:
+  prices:
     needs: changes
-    if: needs.changes.outputs.changelog == 'true' || needs.changes.outputs.template == 'true'
+    if: needs.changes.outputs.prices == 'true'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.changes.outputs.base }}
+
+      - name: Download the Linux command-line build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=PlutoPriceUpdater-linux-x64.tar.gz
+          tag=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=("$GITHUB_REF_NAME")
+          fi
+          for attempt in $(seq 1 40); do
+            gh release download "${tag[@]}" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP" --clobber && break
+            [ "$attempt" -lt 40 ] || { echo "::error::$file isn't on the release"; exit 1; }
+            echo "Waiting for $file..."
+            sleep 15
+          done
+          mkdir -p "$RUNNER_TEMP/cli"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/cli"
+
+      - name: Update the prices in Template.ods
+        run: |
+          mkdir -p "$RUNNER_TEMP/template"
+          cp Template.ods "$RUNNER_TEMP/template/"
+          "$RUNNER_TEMP/cli/PlutoPrice-Updater" /f "$RUNNER_TEMP/template/Template.ods" < /dev/null
+
+      - name: Upload Template.ods
+        uses: actions/upload-artifact@v7
+        with:
+          name: template
+          path: ${{ runner.temp }}/template/Template.ods
+          if-no-files-found: error
+
+  readme:
+    needs: [changes, prices]
+    if: ${{ !cancelled() && (needs.changes.outputs.changelog == 'true' || needs.changes.outputs.template == 'true') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.changes.outputs.base }}
+
+      - name: Download the updated Template.ods
+        if: needs.prices.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: template
+          path: .
 
       - name: Update README changelog and appdata
         if: needs.changes.outputs.changelog == 'true'
@@ -136,13 +201,20 @@ jobs:
           if-no-files-found: error
 
   screenshots:
-    needs: changes
-    if: needs.changes.outputs.screenshots == 'true'
+    needs: [changes, prices]
+    if: ${{ !cancelled() && needs.changes.outputs.screenshots == 'true' }}
     runs-on: windows-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Download the updated Template.ods
+        if: needs.prices.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: template
+          path: .
 
       - name: Check for beta build
         id: version
@@ -179,8 +251,8 @@ jobs:
           if-no-files-found: error
 
   commit:
-    needs: [readme, screenshots]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && (needs.readme.result == 'success' || needs.screenshots.result == 'success') }}
+    needs: [changes, prices, readme, screenshots]
+    if: ${{ !cancelled() && needs.readme.result != 'failure' && needs.screenshots.result != 'failure' && (needs.readme.result == 'success' || needs.screenshots.result == 'success') }}
     runs-on: ubuntu-latest
 
     steps:
@@ -194,7 +266,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ needs.changes.outputs.base }}
+          fetch-depth: 0
           token: ${{ steps.appToken.outputs.token }}
+
+      - name: Download the updated Template.ods
+        if: needs.prices.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: template
+          path: ${{ runner.temp }}/changed/template
 
       - name: Download README changes
         if: needs.readme.result == 'success'
@@ -217,10 +298,16 @@ jobs:
           CHANGED: ${{ runner.temp }}/changed
         run: |
           parts=()
+          if [ -f "$CHANGED/template/Template.ods" ]; then
+            cp "$CHANGED/template/Template.ods" Template.ods
+            git add Template.ods
+            git diff --cached --quiet || parts+=("Template.ods")
+          fi
           if [ -d "$CHANGED/readme" ]; then
             cp -a "$CHANGED/readme/." .
+            before=$(git diff --cached --name-only | wc -l)
             git add -A README.md packaging/flatpak images/template images/plutoPriceUpdaterSpreadsheet.png
-            git diff --cached --quiet || parts+=("README")
+            [ "$(git diff --cached --name-only | wc -l)" -gt "$before" ] && parts+=("README")
           fi
           if [ -d "$CHANGED/screenshots" ]; then
             cp -a "$CHANGED/screenshots/." images/
@@ -232,7 +319,7 @@ jobs:
             echo "Nothing changed."
             exit 0
           fi
-          message="Update $(IFS=,; echo "${parts[*]}" | sed 's/,/ and /')"
+          message="Update $(IFS=,; echo "${parts[*]}" | sed -E 's/,([^,]*)$/ and \1/; s/,/, /g')"
           slug="${{ steps.appToken.outputs.app-slug }}"
           botId="$(gh api "/users/${slug}[bot]" --jq .id)"
           git config user.name "${slug}[bot]"

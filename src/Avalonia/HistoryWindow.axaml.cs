@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using PlutoPrice_Updater.Core;
 
 // Copyright © Charlie Howard 2025-2026 All rights reserved
@@ -14,26 +18,26 @@ namespace PlutoPrice_Updater
     {
         private const int MovesShown = 25;
 
-        private readonly PriceHistory _history;
+        private readonly string _path;
         private readonly string _currency;
-        private readonly List<Choice<HistoryCard?>> _items;
+        private PriceHistory _history;
+        private List<Choice<HistoryCard?>> _items = new();
+        private CancellationTokenSource? _filling;
 
         public HistoryWindow() : this(new PriceHistory(), "", "")
         {
         }
 
-        public HistoryWindow(PriceHistory history, string sheetName, string currency)
+        public HistoryWindow(PriceHistory history, string path, string currency)
         {
             _history = history;
+            _path = path;
             _currency = currency;
             InitializeComponent();
-            if (sheetName.Length > 0)
-                Title = $"Price history of {sheetName} - PlutoPrice Updater";
-
-            _items = history.Cards.Select(c => new Choice<HistoryCard?>(c, c.Details.Length > 0 ? $"{c.Name} · {c.Details}" : c.Name))
-                .Prepend(new Choice<HistoryCard?>(null, "Collection value (owned cards)")).ToList();
-            ShowCombo.ItemsSource = _items;
-            ShowCombo.SelectedIndex = 0;
+            if (path.Length > 0)
+                Title = $"Price history of {Path.GetFileNameWithoutExtension(path)} - PlutoPrice Updater";
+            FillButton.IsEnabled = path.Length > 0;
+            ShowCards();
 
             PeriodCombo.ItemsSource = new List<Choice<int?>>
             {
@@ -46,8 +50,79 @@ namespace PlutoPrice_Updater
 
             ShowCombo.SelectionChanged += (_, __) => ShowChart();
             PeriodCombo.SelectionChanged += (_, __) => { ShowChart(); ShowMoves(); };
+            FillButton.Click += async (_, __) =>
+            {
+                if (_filling is { } running)
+                    running.Cancel();
+                else
+                    await FillAsync();
+            };
+            Closed += (_, __) => _filling?.Cancel();
             ShowChart();
             ShowMoves();
+        }
+
+        private void ShowCards()
+        {
+            string? selected = (ShowCombo.SelectedItem as Choice<HistoryCard?>)?.Value?.Key;
+            _items = _history.Cards.Select(c => new Choice<HistoryCard?>(c, c.Details.Length > 0 ? $"{c.Name} · {c.Details}" : c.Name))
+                .Prepend(new Choice<HistoryCard?>(null, "Collection value (owned cards)")).ToList();
+            ShowCombo.ItemsSource = _items;
+            ShowCombo.SelectedIndex = Math.Max(0, _items.FindIndex(i => i.Value?.Key == selected));
+        }
+
+        private async Task FillAsync()
+        {
+            using var cancel = new CancellationTokenSource();
+            _filling = cancel;
+            FillButton.Content = "Cancel";
+            FillStatus.IsVisible = true;
+            FillStatus.Text = "Reading your spreadsheets...";
+            try
+            {
+                var result = await Task.Run(() =>
+                {
+                    var config = AppConfig.Load();
+                    return new PastPrices(config).FillAsync(PastPrices.Spreadsheets(config, _path),
+                        (month, of) => Dispatcher.UIThread.Post(() =>
+                        {
+                            if (_filling == cancel && !cancel.IsCancellationRequested)
+                                FillStatus.Text = $"Getting month {month} of {of}...";
+                        }), cancel.Token);
+                });
+                FillStatus.Text = result switch
+                {
+                    { Filled: 0, Unavailable: 0 } => "There was nothing to fill in. Either you already have the last year's prices, or none of these cards could be matched to TCGplayer.",
+                    { Filled: 0 } => "No past prices were available. Try again later.",
+                    { Unavailable: > 0 } => $"Filled in {result.Filled} month(s). {result.Unavailable} weren't available.",
+                    _ => $"Filled in {result.Filled} month(s)."
+                };
+            }
+            catch (OperationCanceledException)
+            {
+                FillStatus.Text = "Cancelled. Any months already filled in were kept.";
+            }
+            catch (Exception ex)
+            {
+                FillStatus.Text = $"Couldn't get all the past prices: {ex.GetBaseException().Message} Any months already filled in were kept.";
+            }
+            finally
+            {
+                _filling = null;
+                FillButton.Content = "Fill in past prices";
+            }
+
+            try
+            {
+                _history = await Task.Run(() => PriceHistory.Load(PriceHistory.DefaultPath, _path, _currency));
+                ShowCards();
+                ShowChart();
+                ShowMoves();
+            }
+            catch (Exception ex)
+            {
+                FillStatus.Text = $"Couldn't open the price history: {ex.Message}";
+            }
         }
 
         private DateTime? From =>
@@ -78,8 +153,8 @@ namespace PlutoPrice_Updater
             Chart.Show(points, _currency);
             EmptyText.IsVisible = points.Count < 2;
             EmptyText.Text = points.Count == 0
-                ? "Nothing saved yet. Update this spreadsheet's prices and they'll be saved here each time."
-                : $"Prices were first saved on {points[0].Date:d MMM yyyy}. The chart appears once you've updated on another day.";
+                ? "Nothing saved yet. Update this spreadsheet's prices and they'll be saved here each time, or press Fill in past prices."
+                : $"Prices were first saved on {points[0].Date:d MMM yyyy}. The chart appears once you've updated on another day, or press Fill in past prices.";
         }
 
         private void ShowMoves()
