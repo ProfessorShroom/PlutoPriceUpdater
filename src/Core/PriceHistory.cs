@@ -49,6 +49,12 @@ namespace PlutoPrice_Updater.Core
                 price       TEXT NOT NULL,
                 PRIMARY KEY (snapshot_id, card_id)
             ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS past_prices (
+                sheet TEXT NOT NULL,
+                month TEXT NOT NULL,
+                key   TEXT NOT NULL,
+                PRIMARY KEY (sheet, month, key)
+            ) WITHOUT ROWID;
             """;
 
         public static string DefaultPath => Path.Combine(AppConfig.GetConfigDirectory(), "history.db");
@@ -86,6 +92,8 @@ namespace PlutoPrice_Updater.Core
             string full = Path.GetFullPath(workbookPath);
             return OperatingSystem.IsWindows() ? full.ToLowerInvariant() : full;
         }
+
+        internal static string CardKey(CardEntry card) => Describe(card).Key;
 
         private static HistoryCard Describe(CardEntry card)
         {
@@ -129,6 +137,27 @@ namespace PlutoPrice_Updater.Core
             transaction.Commit();
         }
 
+        public static bool Refresh(string databasePath, string workbookPath, DateTime day, IReadOnlyList<CardEntry> cards)
+        {
+            if (!File.Exists(databasePath))
+                return false;
+            CurrencyMode currency;
+            Dictionary<string, decimal>? rates = null;
+            using (var conn = Open(databasePath))
+            using (var command = Command(conn, "SELECT currency, gbp, usd FROM snapshots WHERE sheet = @s AND day = @d",
+                ("@s", SheetKey(workbookPath)), ("@d", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))))
+            using (var reader = command.ExecuteReader())
+            {
+                if (!reader.Read())
+                    return false;
+                currency = Enum.Parse<CurrencyMode>(reader.GetString(0));
+                if (!reader.IsDBNull(1) && !reader.IsDBNull(2))
+                    rates = new Dictionary<string, decimal> { ["GBP"] = Number(reader.GetString(1)), ["USD"] = Number(reader.GetString(2)) };
+            }
+            Record(databasePath, workbookPath, day, currency, rates, cards);
+            return true;
+        }
+
         public static HashSet<DateTime> Days(string databasePath, string workbookPath)
         {
             var days = new HashSet<DateTime>();
@@ -140,6 +169,35 @@ namespace PlutoPrice_Updater.Core
             while (reader.Read())
                 days.Add(DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture));
             return days;
+        }
+
+        internal static Dictionary<DateTime, HashSet<string>> PastCards(string databasePath, string workbookPath)
+        {
+            var months = new Dictionary<DateTime, HashSet<string>>();
+            if (!File.Exists(databasePath))
+                return months;
+            using var conn = Open(databasePath);
+            using var command = Command(conn, "SELECT month, key FROM past_prices WHERE sheet = @s", ("@s", SheetKey(workbookPath)));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var month = DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (!months.TryGetValue(month, out var keys))
+                    months[month] = keys = new HashSet<string>();
+                keys.Add(reader.GetString(1));
+            }
+            return months;
+        }
+
+        internal static void SetPastCards(string databasePath, string workbookPath, DateTime month, IEnumerable<string> keys)
+        {
+            using var conn = Open(databasePath);
+            using var transaction = conn.BeginTransaction();
+            string sheet = SheetKey(workbookPath), date = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            Run(conn, "DELETE FROM past_prices WHERE sheet = @s AND month = @m", ("@s", sheet), ("@m", date));
+            foreach (string key in keys)
+                Run(conn, "INSERT OR IGNORE INTO past_prices (sheet, month, key) VALUES (@s, @m, @k)", ("@s", sheet), ("@m", date), ("@k", key));
+            transaction.Commit();
         }
 
         public static PriceHistory Load(string databasePath, string workbookPath, string currencySymbol)

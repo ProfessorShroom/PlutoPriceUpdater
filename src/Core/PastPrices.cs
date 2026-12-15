@@ -23,9 +23,17 @@ namespace PlutoPrice_Updater.Core
 
         private sealed record PastCard(CardEntry Card, int ProductId, decimal Multiplier);
 
-        private sealed record Sheet(string Path, CurrencyMode Currency, List<CardEntry> Cards, List<PastCard> Past, HashSet<DateTime> Days)
+        private sealed record Sheet(string Path, CurrencyMode Currency, List<CardEntry> Cards, List<PastCard> Past, HashSet<DateTime> Days,
+            Dictionary<DateTime, HashSet<string>> Filled)
         {
-            public bool Needs(DateTime month) => !Enumerable.Range(0, DaysToTry).Any(n => Days.Contains(month.AddDays(n)));
+            public IEnumerable<string> PastKeys => Past.Select(p => PriceHistory.CardKey(p.Card));
+
+            public bool Needs(DateTime month, DateTime updatesSavedFrom)
+            {
+                if (Filled.TryGetValue(month, out var keys))
+                    return !PastKeys.All(keys.Contains);
+                return !Enumerable.Range(0, DaysToTry).Select(n => month.AddDays(n)).Any(d => d >= updatesSavedFrom && Days.Contains(d));
+            }
         }
 
         private readonly AppConfig _config;
@@ -41,6 +49,7 @@ namespace PlutoPrice_Updater.Core
         internal Func<HttpClient> CreateHttp { get; init; } = () => new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         internal string? CardDatabasePath { get; init; }
         internal DateTime Today { get; init; } = DateTime.Today;
+        internal DateTime UpdatesSavedFrom { get; init; } = new(2026, 12, 15);
 
         public static List<string> Spreadsheets(AppConfig config, string current) =>
             config.FavouriteFiles.Prepend(current).Concat(config.ExistingRecentFiles())
@@ -59,7 +68,7 @@ namespace PlutoPrice_Updater.Core
             var sheets = ReadSheets(http, paths);
             var thisMonth = new DateTime(Today.Year, Today.Month, 1);
             var months = Enumerable.Range(0, Months + 1).Select(n => thisMonth.AddMonths(-n)).Where(m => m < Today).Take(Months)
-                .Where(m => sheets.Any(s => s.Needs(m))).ToList();
+                .Where(m => sheets.Any(s => s.Needs(m, UpdatesSavedFrom))).ToList();
             var products = sheets.SelectMany(s => s.Past).Select(p => p.ProductId).ToHashSet();
 
             int filled = 0;
@@ -104,7 +113,7 @@ namespace PlutoPrice_Updater.Core
                 }
                 if (past.Count > 0)
                     sheets.Add(new Sheet(paths[i], CurrencyHeader.Parse(data.CurrencySymbol) ?? CurrencyMode.GBP, cards, past,
-                        PriceHistory.Days(_historyPath, paths[i])));
+                        PriceHistory.Days(_historyPath, paths[i]), PriceHistory.PastCards(_historyPath, paths[i])));
             }
             return sheets;
         }
@@ -131,8 +140,11 @@ namespace PlutoPrice_Updater.Core
                     ["USD"] = element.GetProperty("USD").GetDecimal()
                 };
 
-                foreach (var sheet in sheets.Where(s => s.Needs(month)))
+                foreach (var sheet in sheets.Where(s => s.Needs(month, UpdatesSavedFrom)))
+                {
                     Save(sheet, day, quotes, rates);
+                    PriceHistory.SetPastCards(_historyPath, sheet.Path, month, sheet.PastKeys);
+                }
                 return true;
             }
             return false;

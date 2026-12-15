@@ -430,6 +430,8 @@
             <Button x:Name="RemoveOverrideButton" Classes="flat" Content="Remove override" Margin="0,0,0,4"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False"
                     ToolTip.Tip="Saves the card without its price override and gets the market price again" />
+            <CheckBox x:Name="CardmarketCheck" Content="Use Cardmarket price" Foreground="White" Margin="0,0,0,4"
+                      ToolTip.ShowOnDisabled="True" />
 
             <Grid ColumnDefinitions="*,8,*" Margin="0,8,0,0">
               <Button x:Name="SaveButton" Grid.Column="0" Classes="flat save" Content="Save"

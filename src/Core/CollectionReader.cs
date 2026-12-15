@@ -39,7 +39,8 @@ namespace PlutoPrice_Updater.Core
         string EditionWanted = "",
         int? TcgplayerId = null,
         string Condition = "",
-        decimal? PriceOverride = null)
+        decimal? PriceOverride = null,
+        bool CardmarketOnly = false)
     {
         public bool PriceOverridden => PriceOverride != null;
     }
@@ -49,7 +50,8 @@ namespace PlutoPrice_Updater.Core
         string SheetName,
         string CurrencySymbol,
         IReadOnlyList<CardEntry> Cards,
-        bool HasOverrideColumn = false);
+        bool HasOverrideColumn = false,
+        bool HasSourceColumn = false);
 
     public static class CollectionReader
     {
@@ -82,7 +84,7 @@ namespace PlutoPrice_Updater.Core
                 ?? throw new InvalidDataException(
                     "Could not find the column headers (Card Price and Cardmarket ID) in the first 20 rows.");
             return new CollectionData(path, sheetName, header.Currency, ReadCards(ws, header, images: true),
-                header.Cols.ContainsKey("override"));
+                header.Cols.ContainsKey("override"), header.Cols.ContainsKey("source"));
         }
 
         internal static List<CardEntry> ReadCards(ISheet ws, HeaderInfo header, bool images)
@@ -138,7 +140,8 @@ namespace PlutoPrice_Updater.Core
                     EditionWanted: wanted,
                     TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null,
                     Condition: Get(r, "condition"),
-                    PriceOverride: ParseMoney(Get(r, "override")) is { } manual && manual > 0 ? manual : null));
+                    PriceOverride: ParseMoney(Get(r, "override")) is { } manual && manual > 0 ? manual : null,
+                    CardmarketOnly: IsCardmarketOnly(Get(r, "source"))));
             }
 
             return cards;
@@ -164,6 +167,11 @@ namespace PlutoPrice_Updater.Core
 
             return CardStatus.Owned;
         }
+
+        public const string CardmarketOnlyText = "Cardmarket only";
+
+        public static bool IsCardmarketOnly(string source) =>
+            source.Trim().Equals(CardmarketOnlyText, StringComparison.OrdinalIgnoreCase);
 
         public const string PulledText = "Pulled";
 

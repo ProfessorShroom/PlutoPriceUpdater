@@ -94,10 +94,9 @@ namespace PlutoPrice_Updater.Core
             var cards = WorkbookFile.Edit(workbookPath, (ws, header) =>
             {
                 Apply(ws, header, work, onlyRow);
-                return onlyRow == null ? CollectionReader.ReadCards(ws, header, images: false) : null;
+                return CollectionReader.ReadCards(ws, header, images: false);
             });
-            if (cards != null)
-                SaveHistory(workbookPath, work, cards);
+            SaveHistory(workbookPath, work, cards, onlyRow != null);
 
             if (work.Missing.Count > 0)
                 Log($"{work.Missing.Count} PID(s) not found in price guide: {string.Join(", ", work.Missing.Distinct())}");
@@ -107,11 +106,15 @@ namespace PlutoPrice_Updater.Core
         internal string? HistoryPath { get; init; }
         internal string? CardDatabasePath { get; init; }
 
-        private void SaveHistory(string workbookPath, UpdateWork work, List<CardEntry> cards)
+        private void SaveHistory(string workbookPath, UpdateWork work, List<CardEntry> cards, bool oneCard)
         {
             try
             {
-                PriceHistory.Record(HistoryPath ?? PriceHistory.DefaultPath, workbookPath, DateTime.Today, work.Currency, work.Rates, cards);
+                string history = HistoryPath ?? PriceHistory.DefaultPath;
+                if (oneCard)
+                    PriceHistory.Refresh(history, workbookPath, DateTime.Today, cards);
+                else
+                    PriceHistory.Record(history, workbookPath, DateTime.Today, work.Currency, work.Rates, cards);
             }
             catch (Exception ex)
             {
@@ -144,7 +147,8 @@ namespace PlutoPrice_Updater.Core
             { "pid", "tcgid", "game", "name", "setname", "setcode", "rarity", "edition", "wanted", "condition" };
 
         private static string RowKey(ISheet ws, CollectionReader.HeaderInfo header, int row) =>
-            string.Join('\u001f', KeyColumns.Select(k => header.Cols.TryGetValue(k, out int c) ? ws.GetText(row, c).Trim() : ""));
+            string.Join('\u001f', KeyColumns.Select(k => header.Cols.TryGetValue(k, out int c) ? ws.GetText(row, c).Trim() : "")
+                .Append(header.Cols.TryGetValue("source", out int s) && CollectionReader.IsCardmarketOnly(ws.GetText(row, s)) ? "cardmarket" : ""));
 
         private void Apply(ISheet ws, CollectionReader.HeaderInfo header, UpdateWork work, int? onlyRow)
         {
@@ -420,7 +424,7 @@ namespace PlutoPrice_Updater.Core
             }
 
             work.Currency = Enum.Parse<CurrencyMode>(targetSymbol);
-            int fromTcg = 0, fromListings = 0, fromCardmarket = 0;
+            int fromTcg = 0, fromListings = 0, fromCardmarket = 0, chosenCardmarket = 0;
 
             bool HasOverride(int r) => CollectionReader.ParseMoney(Text(r, overrideCol)) is { } manual && manual > 0;
 
@@ -439,8 +443,9 @@ namespace PlutoPrice_Updater.Core
                 };
                 work.Rows.Add(result);
                 int counted = HasOverride(r) ? 0 : 1;
+                bool onlyCardmarket = CollectionReader.IsCardmarketOnly(Text(r, sourceCol));
 
-                if (tcgPrices.TryGetValue(r, out var tcg))
+                if (!onlyCardmarket && tcgPrices.TryGetValue(r, out var tcg))
                 {
                     value = tcg.Usd * usdToTarget;
                     source = tcg.LowestListing ? $"TCGPlayer ({tcg.SubType}, lowest listing)" : $"TCGPlayer ({tcg.SubType})";
@@ -448,11 +453,14 @@ namespace PlutoPrice_Updater.Core
                     if (tcg.LowestListing)
                         fromListings += counted;
                 }
-                else if (TryCardmarket(game, pid, Text(r, rarityCol), out var eur))
+                else if (TryCardmarket(game, pid, Text(r, rarityCol), out var eur) && (!onlyCardmarket || eur > 0))
                 {
                     value = convert ? eur * fx : eur;
-                    source = "Cardmarket";
-                    fromCardmarket += counted;
+                    source = onlyCardmarket ? CollectionReader.CardmarketOnlyText : "Cardmarket";
+                    if (onlyCardmarket)
+                        chosenCardmarket += counted;
+                    else
+                        fromCardmarket += counted;
                 }
                 else
                 {
@@ -469,7 +477,8 @@ namespace PlutoPrice_Updater.Core
             {
                 Log($"Prices: {fromTcg} from TCGplayer" +
                     (fromListings > 0 ? $" ({fromListings} with no recent sales, priced at the lowest listing)" : "") +
-                    $", {fromCardmarket} from Cardmarket (not on TCGplayer, or no sales or listings there).");
+                    $", {fromCardmarket} from Cardmarket (not on TCGplayer, or no sales or listings there)" +
+                    (chosenCardmarket > 0 ? $", {chosenCardmarket} from Cardmarket because you chose it for the card." : "."));
                 if (tcgIdCol == -1)
                     Log("Tip: add a \"TCGplayer ID\" column to see (and correct) which TCGplayer product each card was matched to.");
             }

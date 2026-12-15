@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.7.2.0
+
+### Added
+- **Use Cardmarket price** tick box for each card on the Collection tab, for cards TCGplayer prices wrongly. Click the card, tick it and press **Save**: that card is then always priced from Cardmarket, using the Cardmarket price chosen in Settings, while the rest stay as they are. Untick it to go back. It's saved as `Cardmarket only` in the Price Source column, so you can also type that in yourself.
+
+### Fixed
+- **Fill in past prices** now gets past prices for cards added, or whose **Price Override** was removed, after you last used it. Before, it said there was nothing to fill in because those months already had prices for your other cards. The first time you press it after updating, it downloads the last year again.
+- Setting or removing a **Price Override** on the Collection tab now also changes that card's price in today's price history, if you've already updated prices today. Before, the chart kept the old price until the next full update.
+
 ## 5.7.1.0
 
 ### Added

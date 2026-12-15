@@ -17,10 +17,11 @@ namespace PlutoPrice_Updater.Core
         private static readonly object BackupLock = new();
 
         public static CardEntry Update(string path, CardEntry card, string edition, decimal? boughtFor, bool pulled,
-            decimal? priceOverride, int backupRetentionCount, Action<string>? log = null)
+            decimal? priceOverride, int backupRetentionCount, Action<string>? log = null, bool? cardmarketOnly = null)
         {
             edition = edition.Trim();
             if (priceOverride <= 0) priceOverride = null;
+            bool onlyCardmarket = priceOverride == null && (cardmarketOnly ?? card.CardmarketOnly);
 
             return Modify(path, card, backupRetentionCount, log, (ws, Col) =>
             {
@@ -35,6 +36,8 @@ namespace PlutoPrice_Updater.Core
                     throw new InvalidDataException("This spreadsheet has no Bought For column to save to.");
                 if (overrideCol == -1 && overrideChanged)
                     throw new InvalidDataException("This spreadsheet has no Price Override column to save to.");
+                if (sourceCol == -1 && onlyCardmarket)
+                    throw new InvalidDataException("This spreadsheet has no Price Source column to save to.");
 
                 if (edition.Length == 0) ws.Clear(card.Row, editionCol);
                 else ws.SetText(card.Row, editionCol, edition);
@@ -69,6 +72,11 @@ namespace PlutoPrice_Updater.Core
                         ws.Clear(card.Row, sourceCol);
                 }
 
+                if (onlyCardmarket)
+                    ws.SetText(card.Row, sourceCol, CollectionReader.CardmarketOnlyText);
+                else if (sourceCol != -1 && CollectionReader.IsCardmarketOnly(ws.GetText(card.Row, sourceCol)))
+                    ws.Clear(card.Row, sourceCol);
+
                 log?.Invoke($"Saved row {card.Row}: Edition \"{edition}\", Bought For {(pulled ? CollectionReader.PulledText : boughtFor?.ToString("0.00") ?? "blank")}.");
 
                 return card with
@@ -78,6 +86,7 @@ namespace PlutoPrice_Updater.Core
                     BoughtFor = boughtCol == -1 ? card.BoughtFor : boughtFor,
                     Price = price,
                     PriceOverride = priceOverride,
+                    CardmarketOnly = onlyCardmarket,
                     Pulled = boughtCol == -1 ? card.Pulled : pulled,
                     Status = CollectionReader.GetStatus(edition, string.Empty, card.EditionWanted)
                 };

@@ -231,7 +231,7 @@ namespace PlutoPrice_Updater.Tests
                 ExcelPackage.License.SetNonCommercialPersonal("Charlie Howard");
                 using var pkg = new ExcelPackage();
                 var ws = pkg.Workbook.Worksheets.Add("Cards");
-                string[] headers = { "Card Name", "Set Code", "Card Price (£)", "Price Override (£)", "Price Updated", "Cardmarket ID", "Edition Owned", "Bought For (£)" };
+                string[] headers = { "Card Name", "Set Code", "Card Price (£)", "Price Override (£)", "Price Updated", "Cardmarket ID", "Edition Owned", "Bought For (£)", "Price Source" };
                 for (int c = 0; c < headers.Length; c++)
                     ws.Cells[1, c + 1].Value = headers[c];
                 pkg.SaveAs(new FileInfo(path));
@@ -369,6 +369,47 @@ namespace PlutoPrice_Updater.Tests
             Assert.Equal(10m, Card(path, 2).Price);
         }
 
+        [Theory]
+        [InlineData(".ods")]
+        [InlineData(".xlsx")]
+        public void CardmarketCanBeChosenForOneCard(string extension)
+        {
+            string path = NewSheet(extension);
+            Update(path);
+            Assert.False(Card(path, 1).CardmarketOnly);
+            Assert.True(CollectionWriter.Update(path, Card(path, 1), "✔", null, false, null, 0, cardmarketOnly: true).CardmarketOnly);
+            Update(path);
+            Assert.True(Card(path, 1).CardmarketOnly);
+            Assert.False(Card(path, 2).CardmarketOnly);
+            Assert.Equal(5m, Card(path, 1).Price);
+
+            Update(path, midway: () => CollectionWriter.Update(path, Card(path, 2), "✔", null, false, null, 0, cardmarketOnly: true));
+            Assert.True(Card(path, 2).CardmarketOnly);
+
+            CollectionWriter.Update(path, Card(path, 1), "✔", null, false, 99m, 0, cardmarketOnly: true);
+            Assert.False(Card(path, 1).CardmarketOnly);
+            CollectionWriter.Update(path, Card(path, 2), "✔", null, false, null, 0, cardmarketOnly: false);
+            Update(path);
+            Assert.False(Card(path, 2).CardmarketOnly);
+        }
+
+        [Fact]
+        public void OneCardUpdatesTodaysHistory()
+        {
+            string path = NewSheet(".ods");
+            string db = Path.Combine(_dir, "history.db");
+            CollectionWriter.Update(path, Card(path, 1), "✔", null, false, 99m, 0);
+            Update(path, row: Card(path, 1).Row);
+            Assert.Empty(PriceHistory.Load(db, path, "£").CollectionValue(null));
+            Update(path);
+            Assert.Equal(99m, Assert.Single(PriceHistory.Load(db, path, "£").CollectionValue(null)).Value);
+            CollectionWriter.Update(path, Card(path, 1), "✔", null, false, null, 0);
+            Update(path, row: Card(path, 1).Row);
+            var history = PriceHistory.Load(db, path, "£");
+            Assert.Equal(5m, Assert.Single(history.CollectionValue(null)).Value);
+            Assert.Equal(3, history.Cards.Count);
+        }
+
         [Fact]
         public void OverrideWins()
         {
@@ -463,7 +504,8 @@ namespace PlutoPrice_Updater.Tests
             {
                 CreateHttp = () => new HttpClient(site, false),
                 CardDatabasePath = Path.Combine(_dir, "cards.db"),
-                Today = new DateTime(2026, 12, 15)
+                Today = new DateTime(2026, 12, 15),
+                UpdatesSavedFrom = new DateTime(2026, 5, 2)
             };
             Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
             Assert.Equal(10, site.Downloads);
@@ -478,6 +520,15 @@ namespace PlutoPrice_Updater.Tests
 
             Assert.Equal(new PastPricesResult(0, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
             Assert.Equal(10, site.Downloads);
+
+            CollectionWriter.Update(path, Card(path, 2), "✔", null, false, 99m, 0);
+            Assert.Equal(new PastPricesResult(0, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            CollectionWriter.AddCard(path, Printing(4) with { TcgplayerId = 102 }, 0);
+            Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            CollectionWriter.Update(path, Card(path, 2), "✔", null, false, null, 0);
+            Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            Assert.Equal(new PastPricesResult(0, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
+            Assert.Contains(PriceHistory.Load(db, path, "£").CollectionValue(null), p => p == new HistoryPoint(new DateTime(2026, 5, 2), 30m));
 
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();

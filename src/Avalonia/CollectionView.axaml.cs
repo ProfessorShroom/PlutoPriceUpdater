@@ -102,6 +102,7 @@ namespace PlutoPrice_Updater
                 card.ReleaseDate.Length > 0 ? $"Released {card.ReleaseDate}" : "",
                 $"{statusText}{(card.Edition.Length > 0 && card.Status != CardStatus.NotOwned ? $" ({card.Edition})" : "")}",
                 card.PriceOverridden ? "Price set by hand (Price Override)" : "",
+                card.CardmarketOnly ? "Always priced from Cardmarket" : "",
                 card.PriceUpdated.Length > 0 ? $"Price updated {card.PriceUpdated}" : "",
                 card.CardmarketId is { } id ? $"Cardmarket ID {id}" : "",
                 $"Spreadsheet row {card.Row}"
@@ -253,12 +254,12 @@ namespace PlutoPrice_Updater
             UpdateBar.IsVisible = true;
         }
 
-        private sealed record EditorValues(string? Edition, string Bought, bool Pulled, string Override);
+        private sealed record EditorValues(string? Edition, string Bought, bool Pulled, string Override, bool Cardmarket);
 
         private EditorValues? _filled;
 
         private EditorValues CurrentEdits() => new(EditionCombo.SelectedItem as string, BoughtBox.Text ?? string.Empty,
-            PulledCheck.IsChecked == true, OverrideBox.Text ?? string.Empty);
+            PulledCheck.IsChecked == true, OverrideBox.Text ?? string.Empty, CardmarketCheck.IsChecked == true);
 
         public async Task ReloadAfterUpdateAsync(string path)
         {
@@ -275,6 +276,8 @@ namespace PlutoPrice_Updater
 
             if (edits.Edition != filled.Edition && edits.Edition != null)
                 SetEdition(edits.Edition);
+            if (edits.Cardmarket != filled.Cardmarket)
+                CardmarketCheck.IsChecked = edits.Cardmarket;
             if (_data.CurrencySymbol != currency)
                 return;
             if (edits.Pulled != filled.Pulled)
@@ -376,6 +379,7 @@ namespace PlutoPrice_Updater
             {
                 if (e.Key == Key.Enter) { e.Handled = true; await SaveAsync(); }
             };
+            OverrideBox.TextChanged += (_, __) => EnableCardmarketCheck();
             RemoveOverrideButton.Click += async (_, __) =>
             {
                 if (_saving) return;
@@ -472,9 +476,23 @@ namespace PlutoPrice_Updater
                 ? "Used as the card's price instead of the market price, on every update, until you remove it"
                 : "Add a \"Price Override\" column to the spreadsheet to set prices by hand");
             RemoveOverrideButton.IsVisible = card.PriceOverridden;
+            CardmarketCheck.IsChecked = card.CardmarketOnly;
+            EnableCardmarketCheck();
             _filled = CurrentEdits();
             EditorMessage.Text = string.Empty;
             ShowRemoveConfirm(false);
+        }
+
+        private void EnableCardmarketCheck()
+        {
+            if (_data == null || _selected?.Card is not { } card)
+                return;
+            bool overridden = !string.IsNullOrWhiteSpace(OverrideBox.Text);
+            CardmarketCheck.IsEnabled = _data.HasSourceColumn && card.CardmarketId != null && !overridden;
+            ToolTip.SetTip(CardmarketCheck, !_data.HasSourceColumn ? "Add a \"Price Source\" column to the spreadsheet to choose this"
+                : card.CardmarketId == null ? "This card has no Cardmarket ID"
+                : overridden ? "This card has a price override, which is used instead"
+                : "Always price this card from Cardmarket instead of TCGplayer, using the Cardmarket price chosen in Settings");
         }
 
         private void ShowRemoveConfirm(bool show)
@@ -642,6 +660,8 @@ namespace PlutoPrice_Updater
                 return;
             }
 
+            bool cardmarketOnly = priceOverride == null && CardmarketCheck.IsChecked == true;
+
             _saving = true;
             SaveButton.IsEnabled = RemoveOverrideButton.IsEnabled = false;
             ShowEditorMessage("Saving...", error: false);
@@ -654,14 +674,18 @@ namespace PlutoPrice_Updater
 
                 var newTile = await Task.Run(() =>
                 {
-                    var updated = CollectionWriter.Update(path, card, edition, bought, pulled, priceOverride, retention);
+                    var updated = CollectionWriter.Update(path, card, edition, bought, pulled, priceOverride, retention, cardmarketOnly: cardmarketOnly);
+                    if (priceOverride != null && priceOverride != card.PriceOverride)
+                        RefreshHistory(path);
                     return new CardTile(updated, cur);
                 });
 
                 if (!ReplaceTile(tile, newTile, path))
                     return;
-                if (card.PriceOverridden && priceOverride == null)
-                    await FetchMarketPriceAsync(newTile, path);
+                if (priceOverride == null && cardmarketOnly != card.CardmarketOnly)
+                    await FetchMarketPriceAsync(newTile, path, cardmarketOnly ? "Set to use Cardmarket" : "No longer set to use Cardmarket");
+                else if (card.PriceOverridden && priceOverride == null)
+                    await FetchMarketPriceAsync(newTile, path, "Override removed");
                 else
                     ShowEditorMessage("Saved to the spreadsheet.", error: false);
             }
@@ -676,12 +700,23 @@ namespace PlutoPrice_Updater
             }
         }
 
-        private async Task FetchMarketPriceAsync(CardTile tile, string path)
+        private static void RefreshHistory(string path)
+        {
+            try
+            {
+                PriceHistory.Refresh(PriceHistory.DefaultPath, path, DateTime.Today, CollectionReader.Read(path).Cards);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private async Task FetchMarketPriceAsync(CardTile tile, string path, string done)
         {
             const string stillOld = "The old price stays until the next price update.";
             string message;
             bool error = false;
-            ShowEditorMessage("Override removed. Getting the market price...", error: false);
+            ShowEditorMessage($"{done}. Getting the price...", error: false);
             try
             {
                 var card = tile.Card;
@@ -694,7 +729,7 @@ namespace PlutoPrice_Updater
                     return fresh == null ? null : new CardTile(fresh, data.CurrencySymbol);
                 });
                 bool priced = log.Any(l => l.StartsWith("DONE. Updated 1 ", StringComparison.Ordinal));
-                message = priced ? "Override removed and market price updated." : $"Override removed, but no market price was found. {stillOld}";
+                message = priced ? $"{done} and price updated." : $"{done}, but no price was found. {stillOld}";
 
                 bool selected = _selected == tile;
                 if (newTile != null)
@@ -706,7 +741,7 @@ namespace PlutoPrice_Updater
             {
                 if (_selected != tile)
                     return;
-                message = $"Override removed, but the market price couldn't be fetched: {ex.GetBaseException().Message} {stillOld}";
+                message = $"{done}, but the price couldn't be fetched: {ex.GetBaseException().Message} {stillOld}";
                 error = true;
             }
             ShowEditorMessage(message, error);
