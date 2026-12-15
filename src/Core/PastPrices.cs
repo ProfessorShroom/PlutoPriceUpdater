@@ -37,13 +37,11 @@ namespace PlutoPrice_Updater.Core
         }
 
         private readonly AppConfig _config;
-        private readonly string _historyPath;
         private byte[]? _buffer;
 
-        public PastPrices(AppConfig config, string? historyPath = null)
+        public PastPrices(AppConfig config)
         {
             _config = config;
-            _historyPath = historyPath ?? PriceHistory.DefaultPath;
         }
 
         internal Func<HttpClient> CreateHttp { get; init; } = () => new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
@@ -113,7 +111,7 @@ namespace PlutoPrice_Updater.Core
                 }
                 if (past.Count > 0)
                     sheets.Add(new Sheet(paths[i], CurrencyHeader.Parse(data.CurrencySymbol) ?? CurrencyMode.GBP, cards, past,
-                        PriceHistory.Days(_historyPath, paths[i]), PriceHistory.PastCards(_historyPath, paths[i])));
+                        PriceHistory.Days(paths[i]), PriceHistory.PastCards(paths[i])));
             }
             return sheets;
         }
@@ -143,7 +141,7 @@ namespace PlutoPrice_Updater.Core
                 foreach (var sheet in sheets.Where(s => s.Needs(month, UpdatesSavedFrom)))
                 {
                     Save(sheet, day, quotes, rates);
-                    PriceHistory.SetPastCards(_historyPath, sheet.Path, month, sheet.PastKeys);
+                    PriceHistory.SetPastCards(sheet.Path, month, sheet.PastKeys);
                 }
                 return true;
             }
@@ -167,7 +165,7 @@ namespace PlutoPrice_Updater.Core
             decimal value = sheet.Cards.Where(c => c.Status != CardStatus.NotOwned)
                 .Sum(c => prices.TryGetValue(c.Row, out decimal then) ? then : c.Price ?? 0m);
             var cards = sheet.Cards.Where(c => prices.ContainsKey(c.Row)).Select(c => c with { Price = prices[c.Row] }).ToList();
-            PriceHistory.Record(_historyPath, sheet.Path, day, sheet.Currency, rates, cards, value);
+            PriceHistory.Record(sheet.Path, day, sheet.Currency, rates, cards, value);
         }
 
         private async Task<byte[]?> GetAsync(HttpClient http, string url, CancellationToken token)

@@ -29,13 +29,11 @@ namespace PlutoPrice_Updater.Core
         private const string Schema = """
             CREATE TABLE IF NOT EXISTS snapshots (
                 id       INTEGER PRIMARY KEY,
-                sheet    TEXT NOT NULL,
-                day      TEXT NOT NULL,
+                day      TEXT NOT NULL UNIQUE,
                 currency TEXT NOT NULL,
                 gbp      TEXT,
                 usd      TEXT,
-                value    TEXT NOT NULL,
-                UNIQUE (sheet, day)
+                value    TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS cards (
                 id      INTEGER PRIMARY KEY,
@@ -50,26 +48,89 @@ namespace PlutoPrice_Updater.Core
                 PRIMARY KEY (snapshot_id, card_id)
             ) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS past_prices (
-                sheet TEXT NOT NULL,
                 month TEXT NOT NULL,
                 key   TEXT NOT NULL,
-                PRIMARY KEY (sheet, month, key)
+                PRIMARY KEY (month, key)
             ) WITHOUT ROWID;
             """;
 
-        public static string DefaultPath => Path.Combine(AppConfig.GetConfigDirectory(), "history.db");
+        // The history is kept next to the spreadsheet, so it moves and syncs (Nextcloud, OneDrive...) with it.
+        public static string PathFor(string workbookPath) => Path.GetFullPath(workbookPath) + ".history.db";
+
+        // Before 5.7.3.0 every spreadsheet's history was in one file next to the config file, keyed by the spreadsheet's path.
+        internal static string LegacyPath { get; set; } = Path.Combine(AppConfig.GetConfigDirectory(), "history.db");
 
         public IReadOnlyList<HistoryCard> Cards =>
             _snapshots.Count == 0 ? Array.Empty<HistoryCard>()
                 : _snapshots[^1].Prices.Keys.Select(k => _cards[k]).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(c => c.Details, StringComparer.CurrentCultureIgnoreCase).ToList();
 
-        private static SqliteConnection Open(string path)
+        private static SqliteConnection Open(string path, SqliteOpenMode mode = SqliteOpenMode.ReadWriteCreate)
         {
-            var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+            var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = mode, Pooling = false }.ToString());
             conn.Open();
-            Run(conn, Schema);
+            if (mode == SqliteOpenMode.ReadWriteCreate)
+                Run(conn, Schema);
             return conn;
+        }
+
+        // Opens the spreadsheet's history, or returns null if it has none and create is false.
+        private static SqliteConnection? OpenFor(string workbookPath, bool create)
+        {
+            string path = PathFor(workbookPath);
+            if (!File.Exists(path))
+            {
+                try
+                {
+                    MoveFromLegacy(workbookPath, path);
+                }
+                catch (Exception)
+                {
+                }
+                if (!create && !File.Exists(path))
+                    return null;
+            }
+            return Open(path);
+        }
+
+        private static void MoveFromLegacy(string workbookPath, string path)
+        {
+            if (!File.Exists(LegacyPath))
+                return;
+            string sheet = SheetKey(workbookPath);
+            bool remaining;
+            using (var legacy = Open(LegacyPath, SqliteOpenMode.ReadWrite))
+            {
+                using (var count = Command(legacy, "SELECT (SELECT COUNT(*) FROM snapshots WHERE sheet = @s) + (SELECT COUNT(*) FROM past_prices WHERE sheet = @s)", ("@s", sheet)))
+                    if ((long)count.ExecuteScalar()! == 0)
+                        return;
+
+                using (var conn = Open(path))
+                {
+                    Run(conn, "ATTACH DATABASE @p AS legacy", ("@p", LegacyPath));
+                    using (var transaction = conn.BeginTransaction())
+                    {
+                        Run(conn, "INSERT INTO snapshots SELECT id, day, currency, gbp, usd, value FROM legacy.snapshots WHERE sheet = @s", ("@s", sheet));
+                        Run(conn, "INSERT INTO cards SELECT * FROM legacy.cards WHERE id IN (SELECT card_id FROM legacy.prices WHERE snapshot_id IN (SELECT id FROM snapshots))");
+                        Run(conn, "INSERT INTO prices SELECT * FROM legacy.prices WHERE snapshot_id IN (SELECT id FROM snapshots)");
+                        Run(conn, "INSERT INTO past_prices SELECT month, key FROM legacy.past_prices WHERE sheet = @s", ("@s", sheet));
+                        transaction.Commit();
+                    }
+                    Run(conn, "DETACH DATABASE legacy");
+                }
+
+                using (var transaction = legacy.BeginTransaction())
+                {
+                    Run(legacy, "DELETE FROM prices WHERE snapshot_id IN (SELECT id FROM snapshots WHERE sheet = @s)", ("@s", sheet));
+                    Run(legacy, "DELETE FROM snapshots WHERE sheet = @s", ("@s", sheet));
+                    Run(legacy, "DELETE FROM past_prices WHERE sheet = @s", ("@s", sheet));
+                    transaction.Commit();
+                }
+                using var left = Command(legacy, "SELECT (SELECT COUNT(*) FROM snapshots) + (SELECT COUNT(*) FROM past_prices)");
+                remaining = (long)left.ExecuteScalar()! > 0;
+            }
+            if (!remaining)
+                File.Delete(LegacyPath);
         }
 
         private static SqliteCommand Command(SqliteConnection conn, string sql, params (string Name, object? Value)[] values)
@@ -87,7 +148,7 @@ namespace PlutoPrice_Updater.Core
             command.ExecuteNonQuery();
         }
 
-        private static string SheetKey(string workbookPath)
+        internal static string SheetKey(string workbookPath)
         {
             string full = Path.GetFullPath(workbookPath);
             return OperatingSystem.IsWindows() ? full.ToLowerInvariant() : full;
@@ -107,19 +168,19 @@ namespace PlutoPrice_Updater.Core
             return new HistoryCard(key, name, details);
         }
 
-        public static void Record(string databasePath, string workbookPath, DateTime day, CurrencyMode currency,
+        public static void Record(string workbookPath, DateTime day, CurrencyMode currency,
             IReadOnlyDictionary<string, decimal>? rates, IReadOnlyList<CardEntry> cards, decimal? collectionValue = null)
         {
-            using var conn = Open(databasePath);
+            using var conn = OpenFor(workbookPath, create: true)!;
             using var transaction = conn.BeginTransaction();
 
-            string sheet = SheetKey(workbookPath), date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            Run(conn, "DELETE FROM prices WHERE snapshot_id IN (SELECT id FROM snapshots WHERE sheet = @s AND day = @d)", ("@s", sheet), ("@d", date));
-            Run(conn, "DELETE FROM snapshots WHERE sheet = @s AND day = @d", ("@s", sheet), ("@d", date));
+            string date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            Run(conn, "DELETE FROM prices WHERE snapshot_id IN (SELECT id FROM snapshots WHERE day = @d)", ("@d", date));
+            Run(conn, "DELETE FROM snapshots WHERE day = @d", ("@d", date));
 
             decimal value = collectionValue ?? cards.Where(c => c.Status != CardStatus.NotOwned).Sum(c => c.Price ?? 0m);
-            Run(conn, "INSERT INTO snapshots (sheet, day, currency, gbp, usd, value) VALUES (@s, @d, @c, @g, @u, @v)",
-                ("@s", sheet), ("@d", date), ("@c", currency.ToString()), ("@g", rates?["GBP"]), ("@u", rates?["USD"]), ("@v", value));
+            Run(conn, "INSERT INTO snapshots (day, currency, gbp, usd, value) VALUES (@d, @c, @g, @u, @v)",
+                ("@d", date), ("@c", currency.ToString()), ("@g", rates?["GBP"]), ("@u", rates?["USD"]), ("@v", value));
             long snapshot;
             using (var id = Command(conn, "SELECT last_insert_rowid()"))
                 snapshot = (long)id.ExecuteScalar()!;
@@ -137,47 +198,47 @@ namespace PlutoPrice_Updater.Core
             transaction.Commit();
         }
 
-        public static bool Refresh(string databasePath, string workbookPath, DateTime day, IReadOnlyList<CardEntry> cards)
+        public static bool Refresh(string workbookPath, DateTime day, IReadOnlyList<CardEntry> cards)
         {
-            if (!File.Exists(databasePath))
-                return false;
             CurrencyMode currency;
             Dictionary<string, decimal>? rates = null;
-            using (var conn = Open(databasePath))
-            using (var command = Command(conn, "SELECT currency, gbp, usd FROM snapshots WHERE sheet = @s AND day = @d",
-                ("@s", SheetKey(workbookPath)), ("@d", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))))
-            using (var reader = command.ExecuteReader())
+            using (var conn = OpenFor(workbookPath, create: false))
             {
+                if (conn == null)
+                    return false;
+                using var command = Command(conn, "SELECT currency, gbp, usd FROM snapshots WHERE day = @d",
+                    ("@d", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                using var reader = command.ExecuteReader();
                 if (!reader.Read())
                     return false;
                 currency = Enum.Parse<CurrencyMode>(reader.GetString(0));
                 if (!reader.IsDBNull(1) && !reader.IsDBNull(2))
                     rates = new Dictionary<string, decimal> { ["GBP"] = Number(reader.GetString(1)), ["USD"] = Number(reader.GetString(2)) };
             }
-            Record(databasePath, workbookPath, day, currency, rates, cards);
+            Record(workbookPath, day, currency, rates, cards);
             return true;
         }
 
-        public static HashSet<DateTime> Days(string databasePath, string workbookPath)
+        public static HashSet<DateTime> Days(string workbookPath)
         {
             var days = new HashSet<DateTime>();
-            if (!File.Exists(databasePath))
+            using var conn = OpenFor(workbookPath, create: false);
+            if (conn == null)
                 return days;
-            using var conn = Open(databasePath);
-            using var command = Command(conn, "SELECT day FROM snapshots WHERE sheet = @s", ("@s", SheetKey(workbookPath)));
+            using var command = Command(conn, "SELECT day FROM snapshots");
             using var reader = command.ExecuteReader();
             while (reader.Read())
                 days.Add(DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture));
             return days;
         }
 
-        internal static Dictionary<DateTime, HashSet<string>> PastCards(string databasePath, string workbookPath)
+        internal static Dictionary<DateTime, HashSet<string>> PastCards(string workbookPath)
         {
             var months = new Dictionary<DateTime, HashSet<string>>();
-            if (!File.Exists(databasePath))
+            using var conn = OpenFor(workbookPath, create: false);
+            if (conn == null)
                 return months;
-            using var conn = Open(databasePath);
-            using var command = Command(conn, "SELECT month, key FROM past_prices WHERE sheet = @s", ("@s", SheetKey(workbookPath)));
+            using var command = Command(conn, "SELECT month, key FROM past_prices");
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -189,29 +250,28 @@ namespace PlutoPrice_Updater.Core
             return months;
         }
 
-        internal static void SetPastCards(string databasePath, string workbookPath, DateTime month, IEnumerable<string> keys)
+        internal static void SetPastCards(string workbookPath, DateTime month, IEnumerable<string> keys)
         {
-            using var conn = Open(databasePath);
+            using var conn = OpenFor(workbookPath, create: true)!;
             using var transaction = conn.BeginTransaction();
-            string sheet = SheetKey(workbookPath), date = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            Run(conn, "DELETE FROM past_prices WHERE sheet = @s AND month = @m", ("@s", sheet), ("@m", date));
+            string date = month.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            Run(conn, "DELETE FROM past_prices WHERE month = @m", ("@m", date));
             foreach (string key in keys)
-                Run(conn, "INSERT OR IGNORE INTO past_prices (sheet, month, key) VALUES (@s, @m, @k)", ("@s", sheet), ("@m", date), ("@k", key));
+                Run(conn, "INSERT OR IGNORE INTO past_prices (month, key) VALUES (@m, @k)", ("@m", date), ("@k", key));
             transaction.Commit();
         }
 
-        public static PriceHistory Load(string databasePath, string workbookPath, string currencySymbol)
+        public static PriceHistory Load(string workbookPath, string currencySymbol)
         {
             var history = new PriceHistory();
-            if (!File.Exists(databasePath))
+            using var conn = OpenFor(workbookPath, create: false);
+            if (conn == null)
                 return history;
 
-            using var conn = Open(databasePath);
-            string sheet = SheetKey(workbookPath);
             var byId = new Dictionary<long, (Snapshot Snapshot, decimal Factor)>();
             var found = new List<(long Id, DateTime Day, CurrencyMode Currency, decimal? Gbp, decimal? Usd, decimal Value)>();
 
-            using (var command = Command(conn, "SELECT id, day, currency, gbp, usd, value FROM snapshots WHERE sheet = @s ORDER BY day", ("@s", sheet)))
+            using (var command = Command(conn, "SELECT id, day, currency, gbp, usd, value FROM snapshots ORDER BY day"))
             using (var reader = command.ExecuteReader())
             {
                 while (reader.Read())
@@ -236,8 +296,8 @@ namespace PlutoPrice_Updater.Core
 
             using (var command = Command(conn, """
                 SELECT p.snapshot_id, c.key, c.name, c.details, p.price FROM prices p
-                JOIN cards c ON c.id = p.card_id JOIN snapshots s ON s.id = p.snapshot_id WHERE s.sheet = @s
-                """, ("@s", sheet)))
+                JOIN cards c ON c.id = p.card_id
+                """))
             using (var reader = command.ExecuteReader())
             {
                 while (reader.Read())

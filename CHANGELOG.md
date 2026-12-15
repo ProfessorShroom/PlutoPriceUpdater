@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.7.3.0
+
+### Changed
+- **Price history** is now saved next to each spreadsheet, as `<file>.history.db`, instead of in the app's settings folder. If your spreadsheet is in Nextcloud, OneDrive, Dropbox or similar, its price history now syncs to your other devices along with it. Your existing history is moved over the first time you open or update each spreadsheet. Move or rename the history file along with its spreadsheet to keep it.
+
 ## 5.7.2.0
 
 ### Added

@@ -402,7 +402,7 @@ namespace PlutoPrice_Updater
             HistoryButton.IsEnabled = false;
             try
             {
-                var history = await Task.Run(() => PriceHistory.Load(PriceHistory.DefaultPath, path, currency));
+                var history = await Task.Run(() => PriceHistory.Load(path, currency));
                 var window = new HistoryWindow(history, path, currency);
                 window.Show(owner);
                 return window;
@@ -704,7 +704,7 @@ namespace PlutoPrice_Updater
         {
             try
             {
-                PriceHistory.Refresh(PriceHistory.DefaultPath, path, DateTime.Today, CollectionReader.Read(path).Cards);
+                PriceHistory.Refresh(path, DateTime.Today, CollectionReader.Read(path).Cards);
             }
             catch (Exception)
             {

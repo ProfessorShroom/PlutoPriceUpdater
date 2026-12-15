@@ -103,18 +103,16 @@ namespace PlutoPrice_Updater.Core
             Log($"DONE. Updated {work.UpdatedCount} rows in {work.Currency}{(work.Currency == CurrencyMode.EUR ? " (EUR, no conversion)" : "")}.");
         }
 
-        internal string? HistoryPath { get; init; }
         internal string? CardDatabasePath { get; init; }
 
         private void SaveHistory(string workbookPath, UpdateWork work, List<CardEntry> cards, bool oneCard)
         {
             try
             {
-                string history = HistoryPath ?? PriceHistory.DefaultPath;
                 if (oneCard)
-                    PriceHistory.Refresh(history, workbookPath, DateTime.Today, cards);
+                    PriceHistory.Refresh(workbookPath, DateTime.Today, cards);
                 else
-                    PriceHistory.Record(history, workbookPath, DateTime.Today, work.Currency, work.Rates, cards);
+                    PriceHistory.Record(workbookPath, DateTime.Today, work.Currency, work.Rates, cards);
             }
             catch (Exception ex)
             {

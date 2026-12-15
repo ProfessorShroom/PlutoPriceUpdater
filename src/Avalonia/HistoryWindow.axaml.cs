@@ -114,7 +114,7 @@ namespace PlutoPrice_Updater
 
             try
             {
-                _history = await Task.Run(() => PriceHistory.Load(PriceHistory.DefaultPath, _path, _currency));
+                _history = await Task.Run(() => PriceHistory.Load(_path, _currency));
                 ShowCards();
                 ShowChart();
                 ShowMoves();

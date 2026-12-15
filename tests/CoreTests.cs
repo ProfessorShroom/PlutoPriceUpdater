@@ -175,7 +175,6 @@ namespace PlutoPrice_Updater.Tests
             new PriceUpdater(null, CurrencyMode.GBP, maxRetries: 1, embedImages: false, priceSource: PriceSource.Cardmarket)
             {
                 CreateHttp = () => new HttpClient(new UpdateTests.FakeSite()),
-                HistoryPath = Path.Combine(_dir, "history.db"),
                 CardDatabasePath = DbPath
             }.Run(path);
             var card = Assert.Single(CollectionReader.Read(path).Cards);
@@ -256,7 +255,6 @@ namespace PlutoPrice_Updater.Tests
             new PriceUpdater(Log, mode, maxRetries: 1, embedImages: false, priceSource: PriceSource.Cardmarket)
             {
                 CreateHttp = () => new HttpClient(new FakeSite()),
-                HistoryPath = Path.Combine(Path.GetDirectoryName(path)!, "history.db"),
                 CardDatabasePath = Path.Combine(Path.GetDirectoryName(path)!, "cards.db")
             }.Run(path, row);
         }
@@ -397,15 +395,14 @@ namespace PlutoPrice_Updater.Tests
         public void OneCardUpdatesTodaysHistory()
         {
             string path = NewSheet(".ods");
-            string db = Path.Combine(_dir, "history.db");
             CollectionWriter.Update(path, Card(path, 1), "✔", null, false, 99m, 0);
             Update(path, row: Card(path, 1).Row);
-            Assert.Empty(PriceHistory.Load(db, path, "£").CollectionValue(null));
+            Assert.Empty(PriceHistory.Load(path, "£").CollectionValue(null));
             Update(path);
-            Assert.Equal(99m, Assert.Single(PriceHistory.Load(db, path, "£").CollectionValue(null)).Value);
+            Assert.Equal(99m, Assert.Single(PriceHistory.Load(path, "£").CollectionValue(null)).Value);
             CollectionWriter.Update(path, Card(path, 1), "✔", null, false, null, 0);
             Update(path, row: Card(path, 1).Row);
-            var history = PriceHistory.Load(db, path, "£");
+            var history = PriceHistory.Load(path, "£");
             Assert.Equal(5m, Assert.Single(history.CollectionValue(null)).Value);
             Assert.Equal(3, history.Cards.Count);
         }
@@ -445,26 +442,70 @@ namespace PlutoPrice_Updater.Tests
         public void KeepsPriceHistory()
         {
             string path = NewSheet(".ods");
-            string db = Path.Combine(_dir, "history.db");
             CollectionWriter.Update(path, Card(path, 1), "✔", null, false, null, 0);
             Update(path);
             Update(path);
-            var today = Assert.Single(PriceHistory.Load(db, path, "£").CollectionValue(null));
+            var today = Assert.Single(PriceHistory.Load(path, "£").CollectionValue(null));
             Assert.Equal(new HistoryPoint(DateTime.Today, 5m), today);
 
             var rates = new Dictionary<string, decimal> { ["GBP"] = 0.5m, ["USD"] = 1m };
             var before = CollectionReader.Read(path).Cards.Select(c => c with { Price = c.Price + (c.CardmarketId == 2 ? 2 : -1) }).ToList();
-            PriceHistory.Record(db, path, DateTime.Today.AddDays(-40), CurrencyMode.GBP, rates, before);
-            PriceHistory.Record(db, path, DateTime.Today.AddDays(-400), CurrencyMode.GBP, null, before);
+            PriceHistory.Record(path, DateTime.Today.AddDays(-40), CurrencyMode.GBP, rates, before);
+            PriceHistory.Record(path, DateTime.Today.AddDays(-400), CurrencyMode.GBP, null, before);
 
-            var history = PriceHistory.Load(db, path, "£");
+            var history = PriceHistory.Load(path, "£");
             Assert.Equal(new[] { 4m, 4m, 5m }, history.CollectionValue(null).Select(p => p.Value));
             Assert.Equal(2, history.CollectionValue(DateTime.Today.AddDays(-30)).Count);
             Assert.Equal(-2m, history.Moves(null).Single(m => m.Change < 0).Change);
             Assert.Equal(3, history.Cards.Count);
 
-            Assert.Equal(new[] { 8m, 20m }, PriceHistory.Load(db, path, "$").CollectionValue(null).Select(p => p.Value));
-            Assert.Empty(PriceHistory.Load(db, path + "x", "£").CollectionValue(null));
+            Assert.Equal(new[] { 8m, 20m }, PriceHistory.Load(path, "$").CollectionValue(null).Select(p => p.Value));
+            Assert.Empty(PriceHistory.Load(Path.Combine(_dir, "other.ods"), "£").CollectionValue(null));
+        }
+
+        [Fact]
+        public void MovesOldHistoryNextToTheSpreadsheet()
+        {
+            string path = NewSheet(".ods"), other = Path.Combine(_dir, "other.ods");
+            string legacy = Path.Combine(_dir, "old-history.db");
+            string sheet = PriceHistory.SheetKey(path), otherSheet = PriceHistory.SheetKey(other);
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={legacy};Pooling=False"))
+            {
+                conn.Open();
+                using var command = conn.CreateCommand();
+                command.CommandText = $"""
+                    CREATE TABLE snapshots (id INTEGER PRIMARY KEY, sheet TEXT NOT NULL, day TEXT NOT NULL, currency TEXT NOT NULL,
+                        gbp TEXT, usd TEXT, value TEXT NOT NULL, UNIQUE (sheet, day));
+                    CREATE TABLE cards (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, details TEXT NOT NULL);
+                    CREATE TABLE prices (snapshot_id INTEGER NOT NULL, card_id INTEGER NOT NULL, price TEXT NOT NULL,
+                        PRIMARY KEY (snapshot_id, card_id)) WITHOUT ROWID;
+                    CREATE TABLE past_prices (sheet TEXT NOT NULL, month TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (sheet, month, key)) WITHOUT ROWID;
+                    INSERT INTO snapshots VALUES (1, '{sheet}', '2026-01-01', 'GBP', NULL, NULL, '7'), (2, '{otherSheet}', '2026-01-01', 'GBP', NULL, NULL, '9');
+                    INSERT INTO cards VALUES (1, 'k', 'Card', 'Set');
+                    INSERT INTO prices VALUES (1, 1, '7'), (2, 1, '9');
+                    INSERT INTO past_prices VALUES ('{sheet}', '2026-01-01', 'k');
+                    """;
+                command.ExecuteNonQuery();
+            }
+
+            string before = PriceHistory.LegacyPath;
+            PriceHistory.LegacyPath = legacy;
+            try
+            {
+                var history = PriceHistory.Load(path, "£");
+                Assert.Equal(new HistoryPoint(new DateTime(2026, 1, 1), 7m), Assert.Single(history.CollectionValue(null)));
+                Assert.Equal(7m, Assert.Single(history.CardPrices("k", null)).Value);
+                Assert.True(File.Exists(PriceHistory.PathFor(path)));
+                Assert.Single(PriceHistory.PastCards(path));
+                Assert.True(File.Exists(legacy));
+
+                Assert.Equal(9m, Assert.Single(PriceHistory.Load(other, "£").CollectionValue(null)).Value);
+                Assert.False(File.Exists(legacy));
+            }
+            finally
+            {
+                PriceHistory.LegacyPath = before;
+            }
         }
 
         private sealed class FakeArchive : HttpMessageHandler
@@ -489,7 +530,6 @@ namespace PlutoPrice_Updater.Tests
         public async Task FillsInPastPrices()
         {
             string path = NewSheet(".ods", 0);
-            string db = Path.Combine(_dir, "history.db");
             for (int id = 1; id <= 3; id++)
             {
                 CollectionWriter.AddCard(path, Printing(id) with { TcgplayerId = id == 3 ? null : 100 + id }, 0);
@@ -497,10 +537,10 @@ namespace PlutoPrice_Updater.Tests
             }
             Update(path);
             var own = CollectionReader.Read(path).Cards;
-            PriceHistory.Record(db, path, new DateTime(2026, 5, 2), CurrencyMode.GBP, null, own);
+            PriceHistory.Record(path, new DateTime(2026, 5, 2), CurrencyMode.GBP, null, own);
 
             var site = new FakeArchive();
-            PastPrices Filler() => new(new AppConfig { MaxRetries = 1 }, db)
+            PastPrices Filler() => new(new AppConfig { MaxRetries = 1 })
             {
                 CreateHttp = () => new HttpClient(site, false),
                 CardDatabasePath = Path.Combine(_dir, "cards.db"),
@@ -510,7 +550,7 @@ namespace PlutoPrice_Updater.Tests
             Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
             Assert.Equal(10, site.Downloads);
 
-            var history = PriceHistory.Load(db, path, "£");
+            var history = PriceHistory.Load(path, "£");
             var january = history.CollectionValue(null)[0];
             Assert.Equal(new HistoryPoint(new DateTime(2026, 1, 1), 1m + 2m + 15m), january);
             Assert.Contains(history.CollectionValue(null), p => p.Date == new DateTime(2026, 3, 2));
@@ -528,7 +568,7 @@ namespace PlutoPrice_Updater.Tests
             CollectionWriter.Update(path, Card(path, 2), "✔", null, false, null, 0);
             Assert.Equal(new PastPricesResult(10, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
             Assert.Equal(new PastPricesResult(0, 1), await Filler().FillAsync(new[] { path }, null, CancellationToken.None));
-            Assert.Contains(PriceHistory.Load(db, path, "£").CollectionValue(null), p => p == new HistoryPoint(new DateTime(2026, 5, 2), 30m));
+            Assert.Contains(PriceHistory.Load(path, "£").CollectionValue(null), p => p == new HistoryPoint(new DateTime(2026, 5, 2), 30m));
 
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
