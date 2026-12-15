@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.7.4.0
+
+### Added
+- A **✕** button in the Collection tab's search box and the **+ Add card** search box clears the search in one click. It shows whenever there's something typed in.
+
+### Changed
+- Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are now centred on the Collection tab.
+
 ## 5.7.3.0
 
 ### Changed

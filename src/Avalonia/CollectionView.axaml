@@ -115,6 +115,27 @@
       <Setter Property="Opacity" Value="0.5" />
     </Style>
 
+    <Style Selector="Button.clearText">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.clearText:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.clearText:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
       <Setter Property="FontSize" Value="12" />
@@ -187,7 +208,12 @@
                   ToolTip.Tip="Open a spreadsheet first" />
 
           <TextBox x:Name="SearchBox" Width="220" PlaceholderText="Search name, set, rarity..."
-                   Foreground="White" Margin="0,0,8,4" VerticalAlignment="Center" />
+                   Foreground="White" Margin="0,0,8,4" VerticalAlignment="Center">
+            <TextBox.InnerRightContent>
+              <Button x:Name="SearchClear" Classes="clearText" Content="✕" ToolTip.Tip="Clear search"
+                      AutomationProperties.Name="Clear search" />
+            </TextBox.InnerRightContent>
+          </TextBox>
 
           <ComboBox x:Name="GameFilter" Width="190" Margin="0,0,8,4" VerticalAlignment="Center" />
 
@@ -336,7 +362,7 @@
                     <TextBlock Text="{Binding Meta}" Classes="muted" TextTrimming="CharacterEllipsis" />
 
                     <TextBlock Classes="price" Text="{Binding PriceText}" Foreground="White" Margin="0,6,0,2"
-                               FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                               FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
 
                     <Border Background="{Binding StatusBrush}" CornerRadius="10" Padding="8,2"
                             BorderBrush="{Binding BadgeBorder}" BorderThickness="1"
@@ -349,7 +375,7 @@
                                IsVisible="{Binding HasBought}" />
 
                     <StackPanel Classes="shops" Classes.notOwned="{Binding IsNotOwned}" Orientation="Horizontal"
-                                Spacing="4" Margin="0,8,0,0">
+                                Spacing="4" Margin="0,8,0,0" HorizontalAlignment="Center">
                       <Button Classes="shop" Content="TCGplayer" Tag="{x:Static core:Shop.TCGplayer}"
                               ToolTip.Tip="Find this card on TCGplayer" />
                       <Button Classes="shop" Content="Cardmarket" Tag="{x:Static core:Shop.Cardmarket}"
@@ -476,7 +502,12 @@
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto" Margin="0,0,0,8">
           <TextBox x:Name="AddSearchBox" Foreground="White"
-                   PlaceholderText="Card name, set or set code - e.g. dark magician girl MFC, eevee jungle, LOB-001" />
+                   PlaceholderText="Card name, set or set code - e.g. dark magician girl MFC, eevee jungle, LOB-001">
+            <TextBox.InnerRightContent>
+              <Button x:Name="AddSearchClear" Classes="clearText" Content="✕" ToolTip.Tip="Clear search"
+                      AutomationProperties.Name="Clear search" />
+            </TextBox.InnerRightContent>
+          </TextBox>
           <ComboBox x:Name="AddGameCombo" Grid.Column="2" Width="170" VerticalAlignment="Stretch" />
         </Grid>
 

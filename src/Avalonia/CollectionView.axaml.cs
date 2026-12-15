@@ -319,6 +319,7 @@ namespace PlutoPrice_Updater
             SetUpAddCard();
 
             SearchBox.TextChanged += (_, __) => Refresh();
+            ClearButtonFor(SearchBox, SearchClear);
             GameFilter.SelectionChanged += (_, __) => Refresh();
             SortCombo.SelectionChanged += (_, __) => Refresh();
             ShowOwned.IsCheckedChanged += (_, __) => Refresh();
@@ -1225,6 +1226,7 @@ namespace PlutoPrice_Updater
             };
 
             AddSearchBox.TextChanged += (_, __) => { _addSearchTimer.Stop(); _addSearchTimer.Start(); };
+            ClearButtonFor(AddSearchBox, AddSearchClear);
             AddGameCombo.SelectionChanged += (_, __) => { _addSearchTimer.Stop(); _addSearchTimer.Start(); };
             _addSearchTimer.Tick += async (_, __) => { _addSearchTimer.Stop(); await RunAddSearchAsync(); };
 
@@ -1248,6 +1250,17 @@ namespace PlutoPrice_Updater
                     AddResults.SelectedIndex = 0;
                     (AddResults.ContainerFromIndex(0) as Control)?.Focus();
                 }
+            };
+        }
+
+        // Shows the ✕ in a search box while it has text; clicking it empties the box and puts the cursor back in it.
+        private static void ClearButtonFor(TextBox box, Button clear)
+        {
+            box.TextChanged += (_, __) => clear.IsVisible = !string.IsNullOrEmpty(box.Text);
+            clear.Click += (_, __) =>
+            {
+                box.Clear();
+                box.Focus();
             };
         }
 
