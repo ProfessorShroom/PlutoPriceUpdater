@@ -47,7 +47,7 @@ Your collection is a spreadsheet (`.ods` or `.xlsx`): the app makes a new one fo
 3. **Open it next time** with **Open Spreadsheet** or **Recent**.
 4. **Add your cards.** Press **+ Add card**, search for a card by name, set or set code (e.g. `dark magician girl`, `eevee jungle`, `LOB-001`), pick the right version and press **Add to spreadsheet**. Its details, price and picture are filled in for you.
 5. **Mark what you own.** Click a card to open it, choose which edition you have (or ✔ for owned, ✖ for not), enter what you paid, and press **Save**.
-6. **Update prices** whenever you like with the **Update Prices** tab. The totals at the bottom of the Collection tab (and in the spreadsheet) show your collection's value, what you've spent and what's left to collect.
+6. **Update prices** whenever you like with the **Update prices** button on the Collection tab. The totals at the bottom of the Collection tab (and in the spreadsheet) show your collection's value, what you've spent and what's left to collect.
 
 The app checks for new versions itself: when one's out, click the version link at the bottom of the window to update.
 
@@ -189,7 +189,7 @@ The **Collection** tab shows a spreadsheet as a gallery: each card's picture, se
 - **Filters.** Each card is **Owned** (✔, 1st Edition, PSA9, PSA10...), **Needs upgrade** (Unlimited, unless Edition Wanted is Unlimited, or PSA1 to PSA8) or **Not owned** (✖ or blank). Click a group to show or hide it, or use **Only upgrades**, **Only not owned** or **Show all**.
 - **Search** by card name, set, set code, rarity or Cardmarket ID; filter by game; sort by price, release date, set or status.
 - **Totals.** The bar at the bottom shows the value of the cards on screen, your collection value, amount spent, cost to complete and how much of the collection you own.
-- **Editing.** Click a card, pick its Edition (or use the ✔ / 1st Edition / Limited / Unlimited / ✖ buttons), enter what you paid in **Bought for**, and press **Save** (or Enter). The editions offered are the ones the card was really printed in, according to the card database (hover over the list to see); ✔, ✖ and the PSA grades are always there. Only the Edition and Bought For cells are changed. Saving is refused while the file is open in LibreOffice or Excel, so your change isn't overwritten.
+- **Editing.** Click a card, pick its Edition (or use the ✔ / 1st Edition / Limited / Unlimited / ✖ buttons), enter what you paid in **Bought for**, and press **Save** (or Enter). The editions offered are the ones the card was really printed in, according to the card database (hover over the list to see); ✔, ✖ and the PSA grades are always there. To set the price yourself, type it in **Price override**; **Remove override** clears it and gets the market price again. This needs a Price Override column in the sheet. Saving only changes the cells for what you edited. Saving is refused while the file is open in LibreOffice or Excel, so your change isn't overwritten.
 - **Removing a card.** Select it and press **Remove from collection...** at the bottom of the editor, then **Remove**. Its row is deleted and the cards below move up a row, with their prices and pictures; the totals update. A backup is made first.
 - **New Collection** makes an empty collection spreadsheet from the built-in template, wherever you choose to save it.
 - **Pictures.** If a card's picture couldn't be downloaded, press **Add image...** in the editor to choose one yourself (JPG, PNG, WebP, BMP or GIF).
@@ -199,7 +199,7 @@ The **Collection** tab shows a spreadsheet as a gallery: each card's picture, se
 - **Favourites.** Press **☆ Favourite Collection** to put the open spreadsheet on the favourites bar under the buttons, for one-click access. You can have up to 3; the one that's open is highlighted. Press **★ Favourite Collection** again, or right-click it on the bar, to remove it.
 - **Dark mode.** The **☾ Dark** / **☀ Light** button at the top right switches between the gradient and dark looks.
 - **Settings.** The **⚙ Settings** button at the top right has every setting in one place: currency, price source, Cardmarket price, default game and card pictures (also on the Update Prices tab), the card condition percentages, dark mode, showing prices and shop links on the Collection tab, opening the last spreadsheet on startup, how many backups to keep, download retries, and beta versions.
-- The **Update Prices** tab's first button updates the spreadsheet open on the Collection tab, then reloads it. **Reload** re-reads the sheet if you've edited it yourself.
+- **Update prices** updates the spreadsheet you have open, then reloads it, with the currency and price source chosen on the **Update Prices** tab. That tab also updates other files, several at once, and shows the log. **Reload** re-reads the sheet if you've edited it yourself.
 
 </details>
 

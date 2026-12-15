@@ -11,23 +11,30 @@ namespace PlutoPrice_Updater.Core
 {
     public static class CollectionWriter
     {
+        public const string OverrideSource = "Price Override";
+
         private static readonly HashSet<string> BackedUp = new(StringComparer.Ordinal);
         private static readonly object BackupLock = new();
 
         public static CardEntry Update(string path, CardEntry card, string edition, decimal? boughtFor, bool pulled,
-            int backupRetentionCount, Action<string>? log = null)
+            decimal? priceOverride, int backupRetentionCount, Action<string>? log = null)
         {
             edition = edition.Trim();
+            if (priceOverride <= 0) priceOverride = null;
 
             return Modify(path, card, backupRetentionCount, log, (ws, Col) =>
             {
-                int editionCol = Col("edition"), boughtCol = Col("bought"), ownCol = Col("own");
+                int editionCol = Col("edition"), boughtCol = Col("bought"), ownCol = Col("own"),
+                    overrideCol = Col("override"), priceCol = Col("price"), sourceCol = Col("source");
+                bool overrideChanged = priceOverride != card.PriceOverride;
 
                 if (editionCol == -1)
                     throw new InvalidDataException("This spreadsheet has no Edition column to save to.");
                 if (pulled) boughtFor = null;
                 if (boughtCol == -1 && (boughtFor != card.BoughtFor || pulled != card.Pulled))
                     throw new InvalidDataException("This spreadsheet has no Bought For column to save to.");
+                if (overrideCol == -1 && overrideChanged)
+                    throw new InvalidDataException("This spreadsheet has no Price Override column to save to.");
 
                 if (edition.Length == 0) ws.Clear(card.Row, editionCol);
                 else ws.SetText(card.Row, editionCol, edition);
@@ -47,6 +54,21 @@ namespace PlutoPrice_Updater.Core
                     else ws.SetText(card.Row, ownCol, ownText);
                 }
 
+                decimal? price = card.Price;
+                if (overrideChanged && priceOverride is { } manual)
+                {
+                    price = Math.Round(manual, 2);
+                    ws.SetNumber(card.Row, overrideCol, manual);
+                    ws.SetNumber(card.Row, priceCol, price.Value);
+                    if (sourceCol != -1) ws.SetText(card.Row, sourceCol, OverrideSource);
+                }
+                else if (overrideChanged)
+                {
+                    ws.Clear(card.Row, overrideCol);
+                    if (sourceCol != -1 && ws.GetText(card.Row, sourceCol).Trim() == OverrideSource)
+                        ws.Clear(card.Row, sourceCol);
+                }
+
                 log?.Invoke($"Saved row {card.Row}: Edition \"{edition}\", Bought For {(pulled ? CollectionReader.PulledText : boughtFor?.ToString("0.00") ?? "blank")}.");
 
                 return card with
@@ -54,6 +76,8 @@ namespace PlutoPrice_Updater.Core
                     Edition = edition,
                     OwnText = ownCol == -1 ? card.OwnText : ownText,
                     BoughtFor = boughtCol == -1 ? card.BoughtFor : boughtFor,
+                    Price = price,
+                    PriceOverride = priceOverride,
                     Pulled = boughtCol == -1 ? card.Pulled : pulled,
                     Status = CollectionReader.GetStatus(edition, string.Empty, card.EditionWanted)
                 };

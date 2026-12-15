@@ -280,7 +280,7 @@ namespace PlutoPrice_Updater.Tests
         public void KeepsEditsSavedDuringTheUpdate(string extension)
         {
             string path = NewSheet(extension);
-            Update(path, midway: () => CollectionWriter.Update(path, Card(path, 2), "✖", 123.45m, false, 0));
+            Update(path, midway: () => CollectionWriter.Update(path, Card(path, 2), "✖", 123.45m, false, null, 0));
             Assert.Equal(123.45m, Card(path, 2).BoughtFor);
             Assert.Equal(10m, Card(path, 2).Price);
         }
@@ -348,6 +348,27 @@ namespace PlutoPrice_Updater.Tests
             Assert.Null(Card(path, 1).Price);
         }
 
+        [Theory]
+        [InlineData(".ods")]
+        [InlineData(".xlsx")]
+        public void OverrideCanBeSetAndRemoved(string extension)
+        {
+            string path = NewSheet(extension);
+            Update(path);
+            var saved = CollectionWriter.Update(path, Card(path, 1), "✔", 50m, false, 99.5m, 0);
+            Assert.Equal((99.5m, 99.5m), (saved.Price, saved.PriceOverride));
+            Assert.Equal((99.5m, 99.5m), (Card(path, 1).Price, Card(path, 1).PriceOverride));
+            Update(path);
+            Assert.Equal(99.5m, Card(path, 1).Price);
+
+            CollectionWriter.Update(path, Card(path, 1), "✔", 50m, false, null, 0);
+            Assert.False(Card(path, 1).PriceOverridden);
+            Update(path, row: Card(path, 1).Row);
+            Assert.Equal(5m, Card(path, 1).Price);
+            Assert.Equal(50m, Card(path, 1).BoughtFor);
+            Assert.Equal(10m, Card(path, 2).Price);
+        }
+
         [Fact]
         public void OverrideWins()
         {
@@ -368,8 +389,8 @@ namespace PlutoPrice_Updater.Tests
         public void ChangingCurrencyConvertsWhatWasPaid(string extension)
         {
             string path = NewSheet(extension);
-            CollectionWriter.Update(path, Card(path, 1), "✔", 50m, false, 0);
-            CollectionWriter.Update(path, Card(path, 2), "✔", null, true, 0);
+            CollectionWriter.Update(path, Card(path, 1), "✔", 50m, false, null, 0);
+            CollectionWriter.Update(path, Card(path, 2), "✔", null, true, null, 0);
             Update(path, CurrencyMode.USD);
             Assert.Equal(200m, Card(path, 1).BoughtFor);
             Assert.True(Card(path, 2).Pulled);
@@ -384,7 +405,7 @@ namespace PlutoPrice_Updater.Tests
         {
             string path = NewSheet(".ods");
             string db = Path.Combine(_dir, "history.db");
-            CollectionWriter.Update(path, Card(path, 1), "✔", null, false, 0);
+            CollectionWriter.Update(path, Card(path, 1), "✔", null, false, null, 0);
             Update(path);
             Update(path);
             var today = Assert.Single(PriceHistory.Load(db, path, "£").CollectionValue(null));
@@ -431,7 +452,7 @@ namespace PlutoPrice_Updater.Tests
             for (int id = 1; id <= 3; id++)
             {
                 CollectionWriter.AddCard(path, Printing(id) with { TcgplayerId = id == 3 ? null : 100 + id }, 0);
-                CollectionWriter.Update(path, Card(path, id), "✔", null, false, 0);
+                CollectionWriter.Update(path, Card(path, id), "✔", null, false, null, 0);
             }
             Update(path);
             var own = CollectionReader.Read(path).Cards;

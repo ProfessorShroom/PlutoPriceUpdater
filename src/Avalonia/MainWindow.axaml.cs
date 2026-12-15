@@ -61,6 +61,7 @@ namespace PlutoPrice_Updater
                 if (Collection.CurrentPath is { } current)
                     await RunUpdatesAsync(new[] { current });
             };
+            Collection.UpdateRequested += async () => await UpdateFromCollectionAsync();
             Collection.RecentFilesChanged += ShowUpdateRecent;
             ShowUpdateRecent(Collection.RecentFiles);
 
@@ -162,7 +163,7 @@ namespace PlutoPrice_Updater
             }
 
             _installingUpdate = true;
-            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = Collection.CanUpdate = false;
             VersionLink.Content = "Moving to the beta channel...";
             try
             {
@@ -234,7 +235,7 @@ namespace PlutoPrice_Updater
             }
 
             _installingUpdate = true;
-            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = Collection.CanUpdate = false;
             VersionLink.Content = $"Downloading v{_update.Label}...";
             try
             {
@@ -338,15 +339,41 @@ namespace PlutoPrice_Updater
             ToolTip.SetTip(UpdateCurrentButton, path == null
                 ? "Open a spreadsheet on the Collection tab first"
                 : $"Update the prices in the spreadsheet open on the Collection tab ({path})");
-            UpdateCurrentButton.IsEnabled = path != null && StartButton.IsEnabled;
+            UpdateCurrentButton.IsEnabled = Collection.CanUpdate = path != null && StartButton.IsEnabled;
         }
 
-        private async Task RunUpdatesAsync(IReadOnlyList<string> paths)
+        private async Task UpdateFromCollectionAsync()
         {
-            if (!StartButton.IsEnabled)
+            if (Collection.CurrentPath is not { } path || !StartButton.IsEnabled)
                 return;
 
-            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = false;
+            string name = System.IO.Path.GetFileName(path);
+            int unpriced = 0;
+            Collection.ShowUpdateMessage($"Updating prices in {name}...", error: false);
+            string? error = await RunUpdatesAsync(new[] { path }, line =>
+            {
+                int end = line.IndexOf(" PID(s) not found", StringComparison.Ordinal);
+                if (end > 0 && int.TryParse(line[..end], out int count))
+                    unpriced = count;
+            });
+            Collection.ShowUpdateMessage(error != null ? $"{name} wasn't updated: {error}"
+                : unpriced > 0 ? $"Updated {name}. No price was found for {unpriced} card{(unpriced == 1 ? "" : "s")}; the log on the Update Prices tab lists them."
+                : $"Updated {name}.", error != null);
+        }
+
+        private async Task<string?> RunUpdatesAsync(IReadOnlyList<string> paths, Action<string>? watchLog = null)
+        {
+            if (!StartButton.IsEnabled)
+                return "Prices are already updating.";
+
+            string? error = null;
+            void Log(string line)
+            {
+                watchLog?.Invoke(line);
+                AppendLog(line);
+            }
+
+            StartButton.IsEnabled = UpdateRecentButton.IsEnabled = UpdateCurrentButton.IsEnabled = Collection.CanUpdate = false;
             try
             {
                 OutputBox.Text = string.Empty;
@@ -373,7 +400,7 @@ namespace PlutoPrice_Updater
                     {
                         await Task.Run(() =>
                         {
-                            new PriceUpdater(AppendLog, _config, selectedCurrency, selectedPriceType, selectedGame, priceSourceOverride: selectedSource).Run(path);
+                            new PriceUpdater(Log, _config, selectedCurrency, selectedPriceType, selectedGame, priceSourceOverride: selectedSource).Run(path);
                         });
                         updated.Add(path);
                         Collection.AddRecent(path);
@@ -381,6 +408,7 @@ namespace PlutoPrice_Updater
                     catch (Exception ex)
                     {
                         failed.Add(path);
+                        error = ex.GetBaseException().Message;
                         AppendLog($"ERROR: {System.IO.Path.GetFileName(path)} wasn't updated: {ex.GetBaseException().Message}");
                     }
                 }
@@ -393,11 +421,12 @@ namespace PlutoPrice_Updater
                     ? updated.FirstOrDefault(p => PathsEqual(open, p))
                     : updated.LastOrDefault();
                 if (reload != null)
-                    _ = Collection.LoadAsync(reload);
+                    await Collection.ReloadAfterUpdateAsync(reload);
             }
             catch (Exception ex)
             {
                 AppendLog("ERROR: " + ex);
+                error = ex.GetBaseException().Message;
             }
             finally
             {
@@ -405,6 +434,7 @@ namespace PlutoPrice_Updater
                 UpdateRecentButton.IsEnabled = Collection.RecentFiles.Count > 0;
                 ShowUpdateCurrent();
             }
+            return error;
         }
 
         private static bool PathsEqual(string a, string b) =>

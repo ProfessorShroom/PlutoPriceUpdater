@@ -39,13 +39,17 @@ namespace PlutoPrice_Updater.Core
         string EditionWanted = "",
         int? TcgplayerId = null,
         string Condition = "",
-        bool PriceOverridden = false);
+        decimal? PriceOverride = null)
+    {
+        public bool PriceOverridden => PriceOverride != null;
+    }
 
     public sealed record CollectionData(
         string FilePath,
         string SheetName,
         string CurrencySymbol,
-        IReadOnlyList<CardEntry> Cards);
+        IReadOnlyList<CardEntry> Cards,
+        bool HasOverrideColumn = false);
 
     public static class CollectionReader
     {
@@ -77,7 +81,8 @@ namespace PlutoPrice_Updater.Core
             var header = FindHeader(ws)
                 ?? throw new InvalidDataException(
                     "Could not find the column headers (Card Price and Cardmarket ID) in the first 20 rows.");
-            return new CollectionData(path, sheetName, header.Currency, ReadCards(ws, header, images: true));
+            return new CollectionData(path, sheetName, header.Currency, ReadCards(ws, header, images: true),
+                header.Cols.ContainsKey("override"));
         }
 
         internal static List<CardEntry> ReadCards(ISheet ws, HeaderInfo header, bool images)
@@ -133,7 +138,7 @@ namespace PlutoPrice_Updater.Core
                     EditionWanted: wanted,
                     TcgplayerId: int.TryParse(Get(r, "tcgid"), out int tcg) && tcg > 0 ? tcg : null,
                     Condition: Get(r, "condition"),
-                    PriceOverridden: ParseMoney(Get(r, "override")) is > 0));
+                    PriceOverride: ParseMoney(Get(r, "override")) is { } manual && manual > 0 ? manual : null));
             }
 
             return cards;

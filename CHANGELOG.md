@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.7.1.0
+
+### Added
+- You can now set a card's **Price Override** from the Collection tab: click the card, type a price in **Price override** and press **Save**. **Remove override** clears it and gets the market price again straight away. Before, you had to edit the spreadsheet yourself. The spreadsheet needs a Price Override column.
+- **Update prices** button on the Collection tab, which updates the spreadsheet you have open without switching tabs. The Update Prices tab is still there for updating several files, changing currency and reading the log.
+
 ## 5.7.0.0
 
 ### Added

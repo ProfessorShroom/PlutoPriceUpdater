@@ -170,6 +170,9 @@
           <Button x:Name="RecentButton" Classes="flat" Content="Recent ▾" IsEnabled="False"
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Open a spreadsheet you've used before" />
+          <Button x:Name="UpdateButton" Classes="flat" Content="Update prices" IsEnabled="False"
+                  Margin="0,0,8,4" VerticalAlignment="Center"
+                  ToolTip.Tip="Update every price in this spreadsheet, with the currency and price source chosen on the Update Prices tab" />
           <Button x:Name="ReloadButton" Classes="flat" Content="Reload" IsEnabled="False"
                   Margin="0,0,8,4" VerticalAlignment="Center"
                   ToolTip.Tip="Read the spreadsheet again, e.g. after updating prices" />
@@ -201,6 +204,14 @@
           <TextBlock x:Name="FileText" Classes="muted" VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" MaxWidth="360" />
         </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border x:Name="UpdateBar" DockPanel.Dock="Top" Background="{DynamicResource PanelBg}" Padding="12,0,12,8" IsVisible="False">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="UpdateText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button x:Name="UpdateBarClose" Grid.Column="1" Classes="flat" Content="✕" Padding="8,2"
+                ToolTip.Tip="Hide this message" />
       </Grid>
     </Border>
 
@@ -413,7 +424,14 @@
             <CheckBox x:Name="PulledCheck" Content="Pulled it myself" Foreground="White" Margin="0,0,0,12"
                       ToolTip.Tip="Saves &quot;Pulled&quot; in Bought For instead of a price. It counts as nothing spent." />
 
-            <Grid ColumnDefinitions="*,8,*">
+            <TextBlock x:Name="OverrideLabel" Text="Price override" Classes="label" />
+            <TextBox x:Name="OverrideBox" Foreground="White" PlaceholderText="Blank = market price" Margin="0,0,0,4"
+                     ToolTip.ShowOnDisabled="True" />
+            <Button x:Name="RemoveOverrideButton" Classes="flat" Content="Remove override" Margin="0,0,0,4"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False"
+                    ToolTip.Tip="Saves the card without its price override and gets the market price again" />
+
+            <Grid ColumnDefinitions="*,8,*" Margin="0,8,0,0">
               <Button x:Name="SaveButton" Grid.Column="0" Classes="flat save" Content="Save"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
               <Button x:Name="RevertButton" Grid.Column="2" Classes="flat" Content="Undo changes"

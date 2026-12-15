@@ -190,7 +190,7 @@ namespace PlutoPrice_Updater.Core
                 {
                     ws.SetNumber(r, priceCol, Math.Round(manual, 2));
                     if (sourceCol != -1)
-                        ws.SetText(r, sourceCol, "Price Override");
+                        ws.SetText(r, sourceCol, CollectionWriter.OverrideSource);
                     overridden++;
                     work.UpdatedCount++;
                 }
