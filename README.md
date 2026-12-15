@@ -67,7 +67,7 @@ This is the template, with its example cards:
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,974.88 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £326.25 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.6.0.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.0.0 |
 
 <!-- template-table:end -->
 
