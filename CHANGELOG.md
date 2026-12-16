@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.7.6.0
+
+### Changed
+- Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are back on the left on the Collection tab, in line with the rest of the card's details.
+- PSA grades on the Collection tab's cards now have a space, e.g. **PSA 10** instead of PSA10. Searching works with or without it, and your spreadsheets still use `PSA10`.
+
+### Fixed
+- PSA 10 and PSA 9 cards on the Collection tab were green like any other owned card. PSA 10 is purple with gold again, and PSA 9 is purple.
+
 ## 5.7.5.0
 
 ### Changed

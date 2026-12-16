@@ -250,7 +250,7 @@
         <TextBlock Text="Show:" Classes="label" VerticalAlignment="Center" Margin="0,0,10,4" />
 
         <ToggleButton x:Name="ShowOwned" Classes="chip" IsChecked="True" Margin="0,0,8,4"
-                      ToolTip.Tip="Cards you own in the edition/grade you want (✔, 1st Edition, PSA9, PSA10...)">
+                      ToolTip.Tip="Cards you own in the edition/grade you want (✔, 1st Edition, PSA 9, PSA 10...)">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <Ellipse Width="9" Height="9" Fill="#00B050" VerticalAlignment="Center" />
             <TextBlock x:Name="OwnedChipText" Text="Owned" VerticalAlignment="Center" />
@@ -258,7 +258,7 @@
         </ToggleButton>
 
         <ToggleButton x:Name="ShowUpgrade" Classes="chip" IsChecked="True" Margin="0,0,8,4"
-                      ToolTip.Tip="Cards you own but want a better copy of (Unlimited, PSA1-PSA8)">
+                      ToolTip.Tip="Cards you own but want a better copy of (Unlimited, PSA 1-PSA 8)">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <Ellipse Width="9" Height="9" Fill="#1F4FE0" VerticalAlignment="Center" />
             <TextBlock x:Name="UpgradeChipText" Text="Needs upgrade" VerticalAlignment="Center" />
@@ -362,7 +362,7 @@
                     <TextBlock Text="{Binding Meta}" Classes="muted" TextTrimming="CharacterEllipsis" />
 
                     <TextBlock Classes="price" Text="{Binding PriceText}" Foreground="White" Margin="0,6,0,2"
-                               FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+                               FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
 
                     <Border Background="{Binding StatusBrush}" CornerRadius="10" Padding="8,2"
                             BorderBrush="{Binding BadgeBorder}" BorderThickness="1"
@@ -375,7 +375,7 @@
                                IsVisible="{Binding HasBought}" />
 
                     <StackPanel Classes="shops" Classes.notOwned="{Binding IsNotOwned}" Orientation="Horizontal"
-                                Spacing="4" Margin="0,8,0,0" HorizontalAlignment="Center">
+                                Spacing="4" Margin="0,8,0,0" HorizontalAlignment="Left">
                       <Button Classes="shop" Content="TCGplayer" Tag="{x:Static core:Shop.TCGplayer}"
                               ToolTip.Tip="Find this card on TCGplayer" />
                       <Button Classes="shop" Content="Cardmarket" Tag="{x:Static core:Shop.Cardmarket}"

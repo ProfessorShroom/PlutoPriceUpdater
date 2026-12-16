@@ -61,10 +61,13 @@ namespace PlutoPrice_Updater
                 : card.BoughtFor is { } b ? $"Bought for {Money(b, currency)}"
                 : string.Empty;
 
+            string shownEdition = System.Text.RegularExpressions.Regex.Replace(card.Edition, @"^\s*PSA\s*(?=\d)", "PSA ",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
             EditionText = card.Status switch
             {
                 CardStatus.NotOwned => "Not owned",
-                _ when card.Edition.Length > 0 => card.Edition,
+                _ when card.Edition.Length > 0 => shownEdition,
                 CardStatus.NeedsUpgrade => "Upgrade",
                 _ => "Owned"
             };
@@ -73,8 +76,8 @@ namespace PlutoPrice_Updater
                 card.Rarity.Contains("Reverse", StringComparison.OrdinalIgnoreCase) ? "Reverse Holo" : "");
 
             string grade = card.Edition.Replace(" ", "").ToUpperInvariant();
-            bool psa10 = card.Status == CardStatus.Owned && grade == "PSA 10";
-            bool psa9 = card.Status == CardStatus.Owned && grade == "PSA 9";
+            bool psa10 = card.Status == CardStatus.Owned && grade == "PSA10";
+            bool psa9 = card.Status == CardStatus.Owned && grade == "PSA9";
 
             StatusBrush = card.Status switch
             {
@@ -100,7 +103,7 @@ namespace PlutoPrice_Updater
                 Join(" · ", card.Rarity, card.Game),
                 card.EditionWanted.Length > 0 ? $"Edition wanted: {card.EditionWanted}" : "",
                 card.ReleaseDate.Length > 0 ? $"Released {card.ReleaseDate}" : "",
-                $"{statusText}{(card.Edition.Length > 0 && card.Status != CardStatus.NotOwned ? $" ({card.Edition})" : "")}",
+                $"{statusText}{(card.Edition.Length > 0 && card.Status != CardStatus.NotOwned ? $" ({shownEdition})" : "")}",
                 card.PriceOverridden ? "Price set by hand (Price Override)" : "",
                 card.CardmarketOnly ? "Always priced from Cardmarket" : "",
                 card.PriceUpdated.Length > 0 ? $"Price updated {card.PriceUpdated}" : "",
@@ -122,7 +125,7 @@ namespace PlutoPrice_Updater
             }
 
             SearchText = string.Join(' ', card.Name, card.SetName, card.SetCode, card.Rarity, card.Pulled ? "pulled" : "",
-                card.Game, card.Edition, card.EditionWanted, card.CardmarketId?.ToString() ?? "").ToLowerInvariant();
+                card.Game, card.Edition, shownEdition, card.EditionWanted, card.CardmarketId?.ToString() ?? "").ToLowerInvariant();
         }
 
         public CardEntry Card { get; }
