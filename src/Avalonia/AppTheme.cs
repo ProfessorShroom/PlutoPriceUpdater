@@ -38,8 +38,8 @@ namespace PlutoPrice_Updater
             foreach (var (key, d, l) in Colours)
                 res[key] = new ImmutableSolidColorBrush(Color.Parse(dark ? d : l));
 
-            res["WindowBg"] = dark ? new ImmutableSolidColorBrush(Color.Parse("#1E1E1E")) : Gradient("#1EC8FF", "#8C00FF");
-            res["TabBarBg"] = dark ? Gradient("#0AC8FF", "#6E00FF") : Brushes.Transparent;
+            res["WindowBg"] = dark ? new ImmutableSolidColorBrush(Color.Parse("#1E1E1E")) : Gradient("#185CAA", "#4A168C");
+            res["TabBarBg"] = dark ? Gradient("#147ACD", "#621CBE") : Brushes.Transparent;
         }
     }
 }

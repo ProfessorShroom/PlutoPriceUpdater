@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.7.5.0
+
+### Changed
+- New darker blue-to-purple gradient background, matching [professorshroom.com](https://professorshroom.com).
+- In dark mode, the gradient on the tab strip now matches the website's new navbar.
+
 ## 5.7.4.0
 
 ### Added
