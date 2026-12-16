@@ -67,7 +67,7 @@ This is the template, with its example cards:
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,985.39 |  | 2026-12-16 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
 | <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £327.47 |  | 2026-12-16 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.5.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.6.0 |
 
 <!-- template-table:end -->
 
@@ -298,16 +298,22 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.7.5.0**
+**Version 5.7.6.0**
 
-- **_5.7.5.0_** New darker blue-to-purple gradient background, matching [professorshroom.com](https://professorshroom.com).
-- **_5.7.5.0_** In dark mode, the gradient on the tab strip now matches the website's new navbar.
+- **_5.7.6.0_** Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are back on the left on the Collection tab, in line with the rest of the card's details.
+- **_5.7.6.0_** PSA grades on the Collection tab's cards now have a space, e.g. **PSA 10** instead of PSA10. Searching works with or without it, and your spreadsheets still use `PSA10`.
+- **_5.7.6.0_** PSA 10 and PSA 9 cards on the Collection tab were green like any other owned card. PSA 10 is purple with gold again, and PSA 9 is purple.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.7.5.0**
+
+- **_5.7.5.0_** New darker blue-to-purple gradient background, matching [professorshroom.com](https://professorshroom.com).
+- **_5.7.5.0_** In dark mode, the gradient on the tab strip now matches the website's new navbar.
 
 **Version 5.7.4.0**
 
