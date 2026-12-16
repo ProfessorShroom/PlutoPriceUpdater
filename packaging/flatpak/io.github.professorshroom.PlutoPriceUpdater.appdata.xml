@@ -32,6 +32,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="5.7.5.0" date="2026-12-16">
+      <description>
+        <ul>
+          <li>New darker blue-to-purple gradient background, matching [professorshroom.com](https://professorshroom.com).</li>
+          <li>In dark mode, the gradient on the tab strip now matches the website's new navbar.</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.7.4.0" date="2026-12-15">
       <description>
         <ul>

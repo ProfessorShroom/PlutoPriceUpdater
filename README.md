@@ -59,15 +59,15 @@ This is the template, with its example cards:
 
 | Image | Release Date | Game | Set Name | Set Code | Card Price (£) | Price Override (£) | Price Updated | Price Source | Cardmarket ID | TCGplayer ID | Rarity | Edition Wanted | Own? | Edition Owned | Condition | Bought For (£) | Collection Value (£) | Remaining Cards |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £2,339.09 |  | 2026-12-15 | TCGPlayer (1st Edition, lowest listing) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £10,185.76 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £660.40 |  | 2026-12-15 | TCGPlayer (1st Edition) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £311.87 |  | 2026-12-15 | TCGPlayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £62,375.85 |  | 2026-12-15 | TCGPlayer (1st Edition Holofoil, lowest listing) | 660224 | 106999 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £561.54 |  | 2026-12-15 | TCGPlayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £62,375.85 | 7 |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,985.39 |  | 2026-12-15 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
-| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £327.47 |  | 2026-12-15 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019000000244EF4E4475.jpg" alt="LOB-001" height="64"> | 03/08/2002 | Yu-Gi-Oh! | Legend of Blue-Eyes White Dragon | LOB-001 | £2,339.09 |  | 2026-12-16 | TCGPlayer (1st Edition, lowest listing) | 102241 | 21792 | Ultra Rare | 1st Edition | ✔ | Unlimited | NM | Pulled | £10,185.76 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019900000258691BFA51.jpg" alt="CSOC-EN039" height="64"> | 11/18/2008 | Yu-Gi-Oh! | Crossroads of Chaos | CSOC-EN039 | £660.40 |  | 2026-12-16 | TCGPlayer (1st Edition) | 108490 | 28432 | Ghost Rare | 1st Edition | ✔ | 1st Edition | NM | £500.00 | Amount Spent (£) | Upgrades Remaining |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/100000000000019A000002583635EE50.jpg" alt="NKC1-EN002" height="64"> | 09/12/2025 | Yu-Gi-Oh! | Nike Collaboration Cards (special) | NKC1-EN002 | £311.87 |  | 2026-12-16 | TCGPlayer (Limited) | 845882 | 682794 | Prismatic Secret Rare | LIMITED EDITION | ✔ | PSA10 | NM | £200.00 | £6,300.00 | 1 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/1000000000000145000001C2D0C05B4F.jpg" alt="BS 4" height="64"> | 01/09/1999 | Pokémon | Base Set | BS 4 | £62,375.85 |  | 2026-12-16 | TCGPlayer (1st Edition Holofoil, lowest listing) | 660224 | 106999 | Holo rare | 1st Edition | ✖ | ✖ | LP |  | Amount to Complete Collection (£) | Total Cards |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF00000258CC53E96F.jpg" alt="PAF 232" height="64"> | 01/26/2024 | Pokémon | Paldean Fates | PAF 232 | £561.54 |  | 2026-12-16 | TCGPlayer (Holofoil) | 751779 | 534919 | SIR |  | ✔ | PSA9 | NM | £600.00 | £62,375.85 | 7 |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/10000000000001AF0000025879D6A61F.jpg" alt="LEA" height="64"> | 08/05/1993 | MTG | Alpha | LEA | £5,985.39 |  | 2026-12-16 | Cardmarket | 5465 | 1042 | Rare |  | ✔ | ✔ | MP | £5,000.00 |  | % of Cards Owned |
+| <img src="https://raw.githubusercontent.com/ProfessorShroom/PlutoPriceUpdater/main/images/template/cmu0e75b09a64f8bb8a.jpg" alt="MRD-018" height="64"> | 06/26/2002 | Yu-Gi-Oh! | Metal Raiders | MRD-018 | £327.47 |  | 2026-12-16 | TCGPlayer (1st Edition) | 102054 | 21762 | Ultra Rare | 1st Edition | ✔ | 1st Edition |  |  |  | 85.71% |
 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | Updated With |
-|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.4.0 |
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | PlutoPrice Updater 5.7.5.0 |
 
 <!-- template-table:end -->
 
@@ -298,16 +298,21 @@ Everything here can be changed in the app with **⚙ Settings**, and is saved he
 
 #### Latest Update
 
-**Version 5.7.4.0**
+**Version 5.7.5.0**
 
-- **_5.7.4.0_** A **✕** button in the Collection tab's search box and the **+ Add card** search box clears the search in one click. It shows whenever there's something typed in.
-- **_5.7.4.0_** Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are now centred on the Collection tab.
+- **_5.7.5.0_** New darker blue-to-purple gradient background, matching [professorshroom.com](https://professorshroom.com).
+- **_5.7.5.0_** In dark mode, the gradient on the tab strip now matches the website's new navbar.
 
 
 #### Older Updates
 
 <details markdown="1">
 <summary><strong>Version 5.x - The PlutoPrice Update</strong></summary>
+
+**Version 5.7.4.0**
+
+- **_5.7.4.0_** A **✕** button in the Collection tab's search box and the **+ Add card** search box clears the search in one click. It shows whenever there's something typed in.
+- **_5.7.4.0_** Each card's price and its **TCGplayer**, **Cardmarket** and **eBay** buttons are now centred on the Collection tab.
 
 **Version 5.7.3.0**
 
