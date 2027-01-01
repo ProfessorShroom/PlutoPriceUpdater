@@ -12,7 +12,7 @@
 
 ## PlutoPrice Updater
 
-**_Copyright © Charlie Howard 2025-2026 All rights reserved_**
+**_Copyright © Charlie Howard 2025-2027 All rights reserved_**
 
 _Formerly Cardmarket Price Updater._
 

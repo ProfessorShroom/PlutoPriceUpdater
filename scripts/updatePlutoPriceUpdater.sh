@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright © Charlie Howard 2025-2026 All rights reserved
+# Copyright © Charlie Howard 2025-2027 All rights reserved
 
 REPO="ProfessorShroom/PlutoPriceUpdater"
 INSTALL_DIR="$HOME/.local/share/PlutoPriceUpdater"

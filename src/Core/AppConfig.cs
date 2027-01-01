@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-// Copyright © Charlie Howard 2025-2026 All rights reserved
+// Copyright © Charlie Howard 2025-2027 All rights reserved
 
 namespace PlutoPrice_Updater.Core
 {

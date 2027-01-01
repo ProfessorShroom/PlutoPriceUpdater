@@ -1,4 +1,4 @@
-; Copyright © Charlie Howard 2025-2026 All rights reserved
+; Copyright © Charlie Howard 2025-2027 All rights reserved
 
 #ifndef AppVersion
   #define AppVersion "0.0.0.0"
@@ -19,7 +19,7 @@ AppName={#AppName}
 AppVersion={#AppDisplayVersion}
 AppVerName={#AppName} {#AppDisplayVersion}
 AppPublisher=Charlie Howard
-AppCopyright=Copyright © Charlie Howard 2025-2026
+AppCopyright=Copyright © Charlie Howard 2025-2027
 AppPublisherURL=https://github.com/ProfessorShroom/PlutoPriceUpdater
 AppSupportURL=https://github.com/ProfessorShroom/PlutoPriceUpdater/issues
 AppUpdatesURL=https://github.com/ProfessorShroom/PlutoPriceUpdater/releases

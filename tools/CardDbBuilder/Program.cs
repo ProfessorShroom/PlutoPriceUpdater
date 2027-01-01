@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using PlutoPrice_Updater.Core;
 
-// Copyright © Charlie Howard 2025-2026 All rights reserved
+// Copyright © Charlie Howard 2025-2027 All rights reserved
 
 static void Log(string msg) => Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {msg}");
 

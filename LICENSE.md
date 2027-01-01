@@ -1,7 +1,7 @@
 # Personal Use License
 
 Repository Name: PlutoPriceUpdater
-Copyright © 2025-2026 Charlie Howard All Rights Reserved
+Copyright © 2025-2027 Charlie Howard All Rights Reserved
 
 ## 1. Grant of License
 Permission is hereby granted, free of charge, to any individual obtaining a copy of this repository and associated documentation files (the "Software"), to use, run, and execute the Software **solely for personal, private, educational, or non-commercial research purposes**.

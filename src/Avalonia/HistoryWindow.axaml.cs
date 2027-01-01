@@ -10,7 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using PlutoPrice_Updater.Core;
 
-// Copyright © Charlie Howard 2025-2026 All rights reserved
+// Copyright © Charlie Howard 2025-2027 All rights reserved
 
 namespace PlutoPrice_Updater
 {

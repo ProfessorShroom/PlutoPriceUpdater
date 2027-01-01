@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-// Copyright © Charlie Howard 2025-2026 All rights reserved
+// Copyright © Charlie Howard 2025-2027 All rights reserved
 
 namespace PlutoPrice_Updater.Core
 {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright © Charlie Howard 2025-2026 All rights reserved
+# Copyright © Charlie Howard 2025-2027 All rights reserved
 
 set -euo pipefail
 

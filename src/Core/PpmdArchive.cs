@@ -4,7 +4,7 @@ using System.IO;
 using SharpCompress.Compressors.LZMA;
 using SharpCompress.Compressors.PPMd;
 
-// Copyright © Charlie Howard 2025-2026 All rights reserved
+// Copyright © Charlie Howard 2025-2027 All rights reserved
 
 namespace PlutoPrice_Updater.Core
 {
